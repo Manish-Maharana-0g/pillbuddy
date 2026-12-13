@@ -1,0 +1,3427 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#090A14" />
+    <title>PillBuddy — Pills on Time</title>
+    <meta
+      name="description"
+      content="PillBuddy is a 100% private, offline-first Android medication reminder and adherence tracker with a retro-arcade HUD. No ads, no accounts, free forever."
+    />
+    <meta property="og:title" content="PillBuddy — Pills on Time" />
+    <meta
+      property="og:description"
+      content="Your medication routine, arcade style. 100% offline Android reminder with smart take windows, refill tracking, and zero tracking."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090A14'/%3E%3Cg transform='rotate(-45 32 32)'%3E%3Crect x='20' y='10' width='24' height='44' rx='12' fill='%23171B34' stroke='%2300F0FF' stroke-width='3'/%3E%3Cpath d='M20 32 h24 v10 a12 12 0 0 1 -24 0 z' fill='%23FF2E93' fill-opacity='0.28' stroke='%23FF2E93' stroke-width='3'/%3E%3Cline x1='20' y1='32' x2='44' y2='32' stroke='%23F5F7FF' stroke-width='2.5'/%3E%3C/g%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Orbitron:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-void: #090a14;
+        --bg-indigo: #121028;
+        --glass-card: rgba(23, 27, 52, 0.84);
+        --glass-elevated: rgba(30, 35, 66, 0.92);
+        --border-hairline: #2d345e;
+
+        --cyan: #00f0ff;
+        --magenta: #ff2e93;
+        --emerald: #00e676;
+        --amber: #ffb800;
+        --violet: #9d4edd;
+
+        --text-primary: #f5f7ff;
+        --text-secondary: #9ba3c7;
+        --text-muted: #6b7399;
+        --text-ink: #06101c;
+
+        --font-display: "Orbitron", ui-sans-serif, system-ui, -apple-system, sans-serif;
+        --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+        --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+        --radius-card: 22px;
+        --radius-btn: 14px;
+        --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        background-color: var(--bg-void);
+        color: var(--text-primary);
+        color-scheme: dark;
+        overflow-x: clip;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.62;
+        color: var(--text-primary);
+        background: linear-gradient(180deg, #090a14 0%, #121028 46%, #0b0c1c 78%, #090a14 100%);
+        -webkit-font-smoothing: antialiased;
+        overflow-x: clip;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--cyan);
+        outline-offset: 3px;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        cursor: pointer;
+      }
+
+      img {
+        display: block;
+        max-width: 100%;
+      }
+
+      /* Top Scroll Progress Neon Rail */
+      .scroll-progress {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2.5px;
+        z-index: 60;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: linear-gradient(90deg, var(--cyan) 0%, var(--magenta) 55%, var(--emerald) 100%);
+        box-shadow: 0 0 14px rgba(0, 240, 255, 0.75);
+        pointer-events: none;
+        will-change: transform;
+      }
+
+      /* Dynamic Parallax Synthwave Backdrop */
+      .ambient-layer {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        overflow: hidden;
+      }
+
+      .hud-grid {
+        position: absolute;
+        inset: -120px 0;
+        background-image:
+          linear-gradient(to right, rgba(45, 52, 94, 0.16) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(45, 52, 94, 0.16) 1px, transparent 1px);
+        background-size: 64px 64px;
+        will-change: transform;
+      }
+
+      .bloom {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(110px);
+        will-change: transform;
+      }
+
+      .bloom-cyan {
+        top: -160px;
+        right: -120px;
+        width: 540px;
+        height: 540px;
+        background: rgba(0, 240, 255, 0.11);
+        animation: bloomBreath 9s ease-in-out infinite alternate;
+      }
+
+      .bloom-magenta {
+        top: 34%;
+        left: -170px;
+        width: 560px;
+        height: 560px;
+        background: rgba(255, 46, 147, 0.095);
+        animation: bloomBreath 11s ease-in-out infinite alternate-reverse;
+      }
+
+      .bloom-violet {
+        bottom: -140px;
+        right: 10%;
+        width: 480px;
+        height: 480px;
+        background: rgba(157, 78, 221, 0.085);
+        animation: bloomBreath 13s ease-in-out infinite alternate;
+      }
+
+      .orbit-rings {
+        position: absolute;
+        top: 8%;
+        right: -140px;
+        width: 720px;
+        height: 720px;
+        opacity: 0.22;
+        will-change: transform;
+      }
+
+      .page-shell {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        overflow-x: clip;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+
+      @media (min-width: 768px) {
+        .container {
+          padding: 0 28px;
+        }
+      }
+
+      /* Sticky Top Bar (3-Zone Contract) */
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: rgba(9, 10, 20, 0.72);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border-bottom: 1px solid rgba(45, 52, 94, 0.55);
+        transition: background-color 200ms var(--ease), border-color 200ms var(--ease);
+      }
+
+      .site-header.is-scrolled {
+        background: rgba(9, 10, 20, 0.9);
+        border-bottom-color: rgba(45, 52, 94, 0.9);
+      }
+
+      .header-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        height: 66px;
+      }
+
+      .brand-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        white-space: nowrap;
+        flex-shrink: 0;
+        border-radius: 8px;
+      }
+
+      .brand-logo-svg {
+        transition: transform 240ms var(--ease);
+      }
+
+      .brand-link:hover .brand-logo-svg {
+        transform: scale(1.08) rotate(-6deg);
+      }
+
+      .brand-wordmark {
+        font-family: var(--font-display);
+        font-size: 0.96rem;
+        font-weight: 800;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--text-primary);
+      }
+
+      .nav-links {
+        display: none;
+        align-items: center;
+        gap: 28px;
+      }
+
+      .nav-links a {
+        position: relative;
+        font-size: 0.88rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding: 4px 0;
+        transition: color 160ms var(--ease);
+      }
+
+      .nav-links a::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        height: 1.5px;
+        background: linear-gradient(90deg, var(--cyan), var(--magenta));
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 200ms var(--ease);
+      }
+
+      .nav-links a:hover,
+      .nav-links a.is-active {
+        color: var(--text-primary);
+      }
+
+      .nav-links a:hover::after,
+      .nav-links a.is-active::after {
+        transform: scaleX(1);
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
+      .btn-nav-cta {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 8px 16px;
+        border-radius: var(--radius-btn);
+        background: var(--cyan);
+        color: var(--text-ink);
+        font-family: var(--font-display);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        box-shadow: 0 0 24px rgba(0, 240, 255, 0.28);
+        transition: transform 160ms var(--ease), background-color 160ms var(--ease), box-shadow 160ms var(--ease);
+      }
+
+      .btn-nav-cta:hover {
+        background: #57f7ff;
+        box-shadow: 0 0 32px rgba(0, 240, 255, 0.48);
+        transform: translateY(-1px);
+      }
+
+      .btn-nav-cta:active {
+        transform: scale(0.97);
+      }
+
+      .menu-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        border: 1px solid var(--border-hairline);
+        background: rgba(23, 27, 52, 0.78);
+        color: var(--text-primary);
+      }
+
+      .mobile-drawer {
+        display: none;
+        border-top: 1px solid rgba(45, 52, 94, 0.75);
+        background: rgba(11, 13, 28, 0.97);
+        padding: 12px 20px 18px;
+      }
+
+      .mobile-drawer.is-open {
+        display: block;
+      }
+
+      .mobile-drawer a {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 12px;
+        border-radius: 10px;
+        font-size: 0.94rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+      }
+
+      .mobile-drawer a:hover {
+        background: rgba(30, 35, 66, 0.85);
+        color: var(--text-primary);
+      }
+
+      @media (min-width: 768px) {
+        .header-inner {
+          gap: 14px;
+        }
+        .nav-links {
+          display: flex;
+          gap: 16px;
+          min-width: 0;
+        }
+        .nav-links a {
+          font-size: 0.82rem;
+        }
+        .btn-nav-cta {
+          display: inline-flex;
+          padding: 8px 13px;
+          font-size: 0.68rem;
+          letter-spacing: 0.07em;
+        }
+        .menu-toggle,
+        .mobile-drawer {
+          display: none !important;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .header-inner {
+          gap: 28px;
+        }
+        .nav-links {
+          gap: 28px;
+        }
+        .nav-links a {
+          font-size: 0.88rem;
+        }
+        .btn-nav-cta {
+          padding: 8px 16px;
+          font-size: 0.72rem;
+          letter-spacing: 0.09em;
+        }
+      }
+
+      /* Interactive Spotlight Neon Glass Card */
+      .glass-card {
+        position: relative;
+        border-radius: var(--radius-card);
+        background: linear-gradient(
+          155deg,
+          rgba(30, 35, 66, 0.88) 0%,
+          rgba(23, 27, 52, 0.84) 56%,
+          rgba(14, 17, 36, 0.92) 100%
+        );
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        box-shadow: 0 20px 46px -22px rgba(2, 4, 14, 0.92);
+        overflow: hidden;
+        transition: transform 240ms var(--ease), box-shadow 240ms var(--ease);
+      }
+
+      .glass-card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: 1px;
+        background: linear-gradient(
+          135deg,
+          var(--accent-edge, rgba(0, 240, 255, 0.78)) 0%,
+          rgba(45, 52, 94, 0.86) 44%,
+          rgba(45, 52, 94, 0.5) 100%
+        );
+        -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      /* Subtle cursor-reactive glow on desktop hover */
+      .glass-card::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: radial-gradient(
+          360px circle at var(--mx, 20%) var(--my, 15%),
+          var(--spot-color, rgba(0, 240, 255, 0.1)),
+          transparent 62%
+        );
+        opacity: 0;
+        transition: opacity 260ms var(--ease);
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .glass-card:hover::after {
+        opacity: 1;
+      }
+
+      .glass-card > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      /* Bidirectional Dynamic Scroll Reveal Choreography */
+      [data-reveal] {
+        opacity: 0;
+        transform: translate3d(0, 34px, 0) scale(0.975);
+        transition:
+          opacity 520ms var(--ease) 0ms,
+          transform 560ms var(--ease) 0ms;
+        will-change: opacity, transform;
+      }
+
+      [data-reveal][data-reveal-pos="above"] {
+        transform: translate3d(0, -28px, 0) scale(0.975);
+      }
+
+      [data-reveal="left"] {
+        transform: translate3d(-22px, 14px, 0) scale(0.98);
+      }
+
+      [data-reveal="left"][data-reveal-pos="above"] {
+        transform: translate3d(-22px, -14px, 0) scale(0.98);
+      }
+
+      [data-reveal="right"] {
+        transform: translate3d(22px, 14px, 0) scale(0.98);
+      }
+
+      [data-reveal="right"][data-reveal-pos="above"] {
+        transform: translate3d(22px, -14px, 0) scale(0.98);
+      }
+
+      [data-reveal="zoom"] {
+        transform: translate3d(0, 22px, 0) scale(0.94);
+      }
+
+      [data-reveal="zoom"][data-reveal-pos="above"] {
+        transform: translate3d(0, -22px, 0) scale(0.94);
+      }
+
+      [data-reveal].is-visible {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+        transition:
+          opacity 680ms var(--ease) var(--reveal-delay, 0ms),
+          transform 720ms var(--ease) var(--reveal-delay, 0ms);
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      /* Section Spacing & Typography */
+      main {
+        flex: 1;
+      }
+
+      section {
+        padding: 68px 0;
+      }
+
+      @media (min-width: 768px) {
+        section {
+          padding: 96px 0;
+        }
+      }
+
+      .section-kicker {
+        margin: 0 0 10px;
+        font-family: var(--font-display);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--cyan);
+      }
+
+      .section-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: clamp(1.5rem, 3vw, 2.25rem);
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        line-height: 1.16;
+        text-wrap: balance;
+      }
+
+      .section-lead {
+        margin: 12px 0 0;
+        max-width: 60ch;
+        font-size: 0.98rem;
+        color: var(--text-secondary);
+      }
+
+      /* Hero Stage */
+      .hero {
+        position: relative;
+        padding-top: 44px;
+        padding-bottom: 56px;
+      }
+
+      @media (min-width: 1024px) {
+        .hero {
+          padding-top: 64px;
+          padding-bottom: 80px;
+        }
+      }
+
+      .hero-grid {
+        display: grid;
+        gap: 44px;
+        align-items: center;
+      }
+
+      .hero-grid > * {
+        min-width: 0;
+      }
+
+      @media (min-width: 1024px) {
+        .hero-grid {
+          grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+          gap: 36px;
+        }
+      }
+
+      @media (min-width: 1200px) {
+        .hero-grid {
+          grid-template-columns: minmax(0, 1.16fr) minmax(0, 0.84fr);
+          gap: 52px;
+        }
+      }
+
+      .badge-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .value-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: rgba(0, 240, 255, 0.12);
+        border: 1px solid rgba(0, 240, 255, 0.56);
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        white-space: normal;
+      }
+
+      .version-chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(255, 46, 147, 0.12);
+        border: 1px solid rgba(255, 46, 147, 0.52);
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        color: var(--magenta);
+      }
+
+      .hero-title {
+        margin: 22px 0 0;
+        font-family: var(--font-display);
+        font-size: clamp(2.1rem, 4.5vw, 3.65rem);
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        line-height: 1.08;
+        text-transform: uppercase;
+        text-wrap: balance;
+      }
+
+      @media (min-width: 1024px) and (max-width: 1199px) {
+        .hero-title {
+          font-size: clamp(2.3rem, 3.6vw, 3.1rem);
+        }
+      }
+
+      .hero-title-accent {
+        background: linear-gradient(92deg, #00f0ff 0%, #6ff8ff 48%, #ff2e93 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0 0 26px rgba(0, 240, 255, 0.34));
+      }
+
+      .hero-pitch {
+        margin: 20px 0 0;
+        max-width: 56ch;
+        font-size: 1.05rem;
+        line-height: 1.7;
+        color: var(--text-secondary);
+      }
+
+      .hero-cta-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px;
+        margin-top: 30px;
+      }
+
+      .btn-primary {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-height: 52px;
+        padding: 13px 26px;
+        border-radius: var(--radius-btn);
+        background: var(--cyan);
+        color: var(--text-ink);
+        font-family: var(--font-display);
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        box-shadow: 0 0 32px rgba(0, 240, 255, 0.34);
+        transition: transform 160ms var(--ease), background-color 160ms var(--ease), box-shadow 160ms var(--ease);
+      }
+
+      .btn-primary:hover {
+        background: #5cf7ff;
+        box-shadow: 0 0 42px rgba(0, 240, 255, 0.55);
+        transform: translateY(-2px);
+      }
+
+      .btn-primary:active {
+        transform: scale(0.98);
+      }
+
+      .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        min-height: 52px;
+        padding: 13px 22px;
+        border-radius: var(--radius-btn);
+        border: 1px solid rgba(255, 46, 147, 0.68);
+        background: rgba(255, 46, 147, 0.12);
+        color: var(--text-primary);
+        font-family: var(--font-display);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        transition: transform 160ms var(--ease), background-color 160ms var(--ease), border-color 160ms var(--ease), box-shadow 160ms var(--ease);
+      }
+
+      .btn-secondary:hover {
+        border-color: var(--magenta);
+        background: rgba(255, 46, 147, 0.22);
+        box-shadow: 0 0 26px rgba(255, 46, 147, 0.28);
+        transform: translateY(-2px);
+      }
+
+      .btn-secondary:active {
+        transform: scale(0.98);
+      }
+
+      .inline-note {
+        margin-top: 12px;
+        min-height: 20px;
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        color: var(--text-secondary);
+      }
+
+      .inline-note.is-success {
+        color: var(--emerald);
+      }
+
+      .inline-note.is-info {
+        color: var(--amber);
+      }
+
+      /* Hero Telemetry Strip */
+      .hero-metrics {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 26px;
+        padding: 18px 20px;
+        --accent-edge: rgba(0, 240, 255, 0.6);
+      }
+
+      .hero-metrics > * {
+        min-width: 0;
+      }
+
+      .metric-label {
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+
+      .metric-value {
+        margin-top: 4px;
+        font-family: var(--font-mono);
+        font-size: clamp(1rem, 1.8vw, 1.28rem);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-primary);
+      }
+
+      .metric-value.is-cyan {
+        color: var(--cyan);
+      }
+
+      .metric-value.is-emerald {
+        color: var(--emerald);
+      }
+
+      /* Interactive 3D Hero Device Stage */
+      .hero-stage {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        perspective: 1100px;
+        padding: 12px 0;
+      }
+
+      @media (min-width: 640px) {
+        .hero-stage {
+          padding: 16px 28px;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .hero-stage {
+          padding: 16px 18px;
+        }
+      }
+
+      .hero-stage-aura {
+        position: absolute;
+        width: min(340px, 85vw);
+        height: min(340px, 85vw);
+        border-radius: 50%;
+        background:
+          radial-gradient(circle at 30% 30%, rgba(0, 240, 255, 0.28), transparent 58%),
+          radial-gradient(circle at 75% 70%, rgba(255, 46, 147, 0.28), transparent 58%);
+        filter: blur(42px);
+        pointer-events: none;
+        animation: pulseAura 6s ease-in-out infinite alternate;
+      }
+
+      .hero-phone-rig {
+        position: relative;
+        width: 100%;
+        max-width: 320px;
+        transform-style: preserve-3d;
+        transition: transform 220ms var(--ease);
+        will-change: transform;
+      }
+
+      .hero-phone-frame {
+        padding: 10px;
+        border-radius: 30px;
+        --accent-edge: rgba(0, 240, 255, 0.85);
+        --spot-color: rgba(0, 240, 255, 0.16);
+      }
+
+      .hero-phone-screen {
+        position: relative;
+        border-radius: 22px;
+        overflow: hidden;
+        background: #090a14;
+        aspect-ratio: 9 / 16;
+      }
+
+      .hero-phone-screen picture {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .hero-phone-screen img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      @media (min-width: 768px) {
+        .hero-phone-rig {
+          max-width: 288px;
+        }
+        .hero-phone-screen {
+          aspect-ratio: auto;
+        }
+        .hero-phone-screen img {
+          height: auto;
+        }
+        .hero-phone-screen.is-fallback {
+          aspect-ratio: 9 / 19.5;
+        }
+      }
+
+      @media (min-width: 1024px) and (max-width: 1199px) {
+        .hero-phone-rig {
+          max-width: 268px;
+        }
+      }
+
+      .hero-fallback-emblem {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        height: 100%;
+        padding: 28px;
+        text-align: center;
+        background: radial-gradient(circle at 50% 42%, rgba(23, 27, 52, 0.95), #090a14);
+      }
+
+      .hero-phone-screen.is-fallback .hero-fallback-emblem {
+        display: flex;
+      }
+
+      /* Floating Parallax Glass Callouts flanking the Hero Device */
+      .float-callout {
+        position: absolute;
+        display: none;
+        padding: 10px 13px;
+        border-radius: 16px;
+        min-width: 154px;
+        pointer-events: none;
+        z-index: 4;
+        box-shadow: 0 18px 36px -14px rgba(3, 5, 16, 0.92);
+      }
+
+      @media (min-width: 640px) {
+        .float-callout {
+          display: block;
+        }
+      }
+
+      @media (min-width: 1200px) {
+        .float-callout {
+          padding: 12px 15px;
+          min-width: 170px;
+        }
+      }
+
+      .float-callout-top {
+        top: 16%;
+        right: -28px;
+        --accent-edge: rgba(0, 240, 255, 0.85);
+        animation: floatSlow 5.2s ease-in-out infinite;
+      }
+
+      .float-callout-bottom {
+        bottom: 14%;
+        left: -28px;
+        --accent-edge: rgba(255, 46, 147, 0.85);
+        animation: floatSlow 6s ease-in-out infinite reverse;
+      }
+
+      @media (min-width: 1024px) and (max-width: 1239px) {
+        .float-callout-top {
+          right: -14px;
+        }
+        .float-callout-bottom {
+          left: -14px;
+        }
+      }
+
+      @media (min-width: 1240px) {
+        .float-callout-top {
+          right: -40px;
+        }
+        .float-callout-bottom {
+          left: -42px;
+        }
+      }
+
+      .callout-kicker {
+        font-family: var(--font-mono);
+        font-size: 0.64rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .callout-title {
+        margin-top: 3px;
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      .callout-sub {
+        font-size: 0.73rem;
+        color: var(--text-secondary);
+      }
+
+      /* Animated Bento Features Grid */
+      .bento-grid {
+        display: grid;
+        gap: 22px;
+        margin-top: 38px;
+      }
+
+      @media (min-width: 768px) {
+        .bento-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .bento-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .bento-wide {
+          grid-column: span 2;
+        }
+      }
+
+      .bento-grid > * {
+        min-width: 0;
+      }
+
+      .feature-card {
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      @media (min-width: 1024px) {
+        .feature-card {
+          padding: 28px;
+        }
+      }
+
+      .feature-card:hover {
+        transform: translateY(-4px);
+      }
+
+      .feature-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .feature-index {
+        font-family: var(--font-mono);
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+
+      .feature-pill {
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-family: var(--font-mono);
+        font-size: 0.66rem;
+        font-weight: 600;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+      }
+
+      .feature-card h3 {
+        margin: 16px 0 0;
+        font-size: 1.12rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        line-height: 1.3;
+      }
+
+      .feature-card p {
+        margin: 10px 0 0;
+        font-size: 0.92rem;
+        color: var(--text-secondary);
+      }
+
+      /* Scroll-Triggered Animated Progress Bars inside Bento Cards */
+      .hud-meter {
+        margin-top: 22px;
+        padding: 14px 16px;
+        border-radius: 14px;
+        border: 1px solid rgba(45, 52, 94, 0.8);
+        background: rgba(9, 10, 20, 0.68);
+      }
+
+      .hud-meter-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px 12px;
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        color: var(--text-secondary);
+      }
+
+      .hud-bar-track {
+        margin-top: 8px;
+        height: 6px;
+        width: 100%;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.09);
+        overflow: hidden;
+      }
+
+      .hud-bar-fill {
+        position: relative;
+        height: 100%;
+        width: 0;
+        border-radius: 999px;
+        background-size: 200% 100%;
+        transition: width 420ms var(--ease) 0ms;
+        overflow: hidden;
+      }
+
+      .is-visible .hud-bar-fill {
+        width: var(--target-width, 85%);
+        transition: width 1050ms var(--ease) 150ms;
+      }
+
+      .is-visible .hud-bar-fill::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(255, 255, 255, 0.35) 50%,
+          transparent 100%
+        );
+        transform: translateX(-100%);
+        animation: barSheen 3.6s ease-in-out infinite;
+      }
+
+      /* Cinematic Horizontal Screenshot Showcase */
+      .gallery-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 18px;
+      }
+
+      .gallery-controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .gallery-counter {
+        margin-right: 6px;
+        font-family: var(--font-mono);
+        font-size: 0.76rem;
+        color: var(--text-secondary);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        border: 1px solid var(--border-hairline);
+        background: var(--glass-card);
+        color: var(--text-primary);
+        transition: border-color 160ms var(--ease), color 160ms var(--ease), transform 160ms var(--ease), box-shadow 160ms var(--ease);
+      }
+
+      .icon-btn:hover {
+        border-color: var(--cyan);
+        color: var(--cyan);
+        box-shadow: 0 0 18px rgba(0, 240, 255, 0.22);
+      }
+
+      .icon-btn:active {
+        transform: scale(0.95);
+      }
+
+      .gallery-track {
+        display: flex;
+        gap: 22px;
+        margin-top: 32px;
+        padding: 12px 4px 22px;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        cursor: grab;
+        scrollbar-color: rgba(0, 240, 255, 0.4) rgba(255, 255, 255, 0.05);
+        scrollbar-width: thin;
+      }
+
+      .gallery-track:active {
+        cursor: grabbing;
+      }
+
+      .gallery-track::-webkit-scrollbar {
+        height: 6px;
+      }
+
+      .gallery-track::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 999px;
+      }
+
+      .gallery-track::-webkit-scrollbar-thumb {
+        background: linear-gradient(90deg, rgba(0, 240, 255, 0.5), rgba(255, 46, 147, 0.5));
+        border-radius: 999px;
+      }
+
+      .shot-card {
+        flex: 0 0 272px;
+        scroll-snap-align: start;
+        margin: 0;
+        padding: 11px;
+        --accent-edge: rgba(0, 240, 255, 0.65);
+      }
+
+      @media (min-width: 640px) {
+        .shot-card {
+          flex-basis: 300px;
+        }
+      }
+
+      .shot-card:hover {
+        transform: translateY(-6px);
+      }
+
+      .shot-trigger {
+        display: block;
+        width: 100%;
+        padding: 0;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #090a14;
+      }
+
+      .shot-trigger img {
+        width: 100%;
+        aspect-ratio: 9 / 16;
+        object-fit: cover;
+        transition: transform 320ms var(--ease);
+      }
+
+      .shot-card:hover .shot-trigger img {
+        transform: scale(1.03);
+      }
+
+      .shot-caption {
+        padding: 14px 6px 4px;
+      }
+
+      .shot-kicker {
+        font-family: var(--font-mono);
+        font-size: 0.66rem;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--cyan);
+      }
+
+      .shot-title {
+        display: block;
+        margin-top: 4px;
+        font-size: 0.94rem;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      /* Animated 3-Step Install Timeline */
+      .install-grid {
+        display: grid;
+        gap: 22px;
+        margin-top: 38px;
+        position: relative;
+      }
+
+      .install-grid > * {
+        min-width: 0;
+      }
+
+      @media (min-width: 960px) {
+        .install-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+
+      .step-card {
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow-wrap: break-word;
+      }
+
+      @media (min-width: 1024px) {
+        .step-card {
+          padding: 28px;
+        }
+      }
+
+      .step-card:hover {
+        transform: translateY(-4px);
+      }
+
+      .step-badge-num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        font-family: var(--font-display);
+        font-size: 0.95rem;
+        font-weight: 800;
+      }
+
+      .step-card h3 {
+        margin: 18px 0 0;
+        font-size: 1.06rem;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      .step-card p {
+        margin: 10px 0 0;
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+      }
+
+      /* Two-Column Section for Changelog & Feedback */
+      .two-col {
+        display: grid;
+        gap: 24px;
+      }
+
+      .two-col > * {
+        min-width: 0;
+      }
+
+      .feedback-col {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        min-width: 0;
+      }
+
+      @media (min-width: 820px) and (orientation: landscape), (min-width: 1180px) {
+        .two-col {
+          grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.88fr);
+          align-items: start;
+        }
+      }
+
+      .panel-card {
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      @media (min-width: 1024px) {
+        .panel-card {
+          padding: 30px;
+        }
+      }
+
+      .release-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 20px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid rgba(45, 52, 94, 0.78);
+      }
+
+      .release-version {
+        font-family: var(--font-mono);
+        font-size: 0.96rem;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .release-meta-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .release-size {
+        font-family: var(--font-mono);
+        font-size: 0.76rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-secondary);
+      }
+
+      .release-tag {
+        padding: 4px 11px;
+        border-radius: 999px;
+        background: rgba(0, 230, 118, 0.14);
+        border: 1px solid rgba(0, 230, 118, 0.56);
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--emerald);
+      }
+
+      .changelog-list {
+        list-style: none;
+        margin: 18px 0 0;
+        padding: 0;
+        display: grid;
+        gap: 12px;
+      }
+
+      .changelog-list li {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        font-size: 0.92rem;
+        color: var(--text-secondary);
+      }
+
+      .changelog-dot {
+        flex-shrink: 0;
+        width: 6px;
+        height: 6px;
+        margin-top: 9px;
+        border-radius: 50%;
+        background: var(--cyan);
+      }
+
+      /* Compact APK SHA-256 Verification Box inside Changelog */
+      .verify-box {
+        margin-top: 22px;
+        padding: 14px 16px;
+        border-radius: 14px;
+        border: 1px solid rgba(45, 52, 94, 0.85);
+        background: rgba(9, 10, 20, 0.68);
+      }
+
+      .verify-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .verify-label {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+      }
+
+      .btn-copy-hash {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 34px;
+        padding: 5px 12px;
+        border-radius: 10px;
+        border: 1px solid rgba(0, 240, 255, 0.52);
+        background: rgba(0, 240, 255, 0.1);
+        color: var(--cyan);
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+        transition: background-color 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease), transform 160ms var(--ease);
+      }
+
+      .btn-copy-hash:hover {
+        border-color: var(--cyan);
+        background: rgba(0, 240, 255, 0.2);
+        transform: translateY(-1px);
+      }
+
+      .btn-copy-hash:active {
+        transform: scale(0.97);
+      }
+
+      .btn-copy-hash.is-copied {
+        border-color: rgba(0, 230, 118, 0.7);
+        background: rgba(0, 230, 118, 0.16);
+        color: var(--emerald);
+      }
+
+      .verify-hash {
+        display: block;
+        margin-top: 10px;
+        padding: 9px 11px;
+        border-radius: 10px;
+        border: 1px solid rgba(45, 52, 94, 0.65);
+        background: rgba(14, 17, 36, 0.9);
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        line-height: 1.5;
+        color: var(--cyan);
+        word-break: break-all;
+        user-select: all;
+      }
+
+      .verify-note {
+        margin: 10px 0 0;
+        font-size: 0.8rem;
+        line-height: 1.52;
+        color: var(--text-muted);
+      }
+
+      .feedback-body {
+        margin: 16px 0 0;
+        font-size: 0.95rem;
+        color: var(--text-secondary);
+      }
+
+      .feedback-actions {
+        margin-top: 22px;
+      }
+
+      #feedback-status-note:empty {
+        display: none;
+      }
+
+      /* Dynamic Changelog-Matched Editorial Typography (Desktop & Horizontal Tablet Only) */
+      .feedback-typo-fill {
+        display: none;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 14px 4px;
+        overflow: hidden;
+        user-select: none;
+        --typo-size: 38px;
+      }
+
+      @media (min-width: 820px) and (orientation: landscape), (min-width: 1180px) {
+        .feedback-typo-fill.is-active {
+          display: flex;
+        }
+      }
+
+      .typo-rule {
+        width: 100%;
+        height: 1px;
+        flex-shrink: 0;
+        background: linear-gradient(90deg, rgba(0, 240, 255, 0.55) 0%, rgba(255, 46, 147, 0.45) 55%, transparent 100%);
+      }
+
+      .typo-stack {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        flex: 1;
+        padding: 12px 0;
+        min-height: 0;
+      }
+
+      .typo-line {
+        display: block;
+        font-family: var(--font-display);
+        font-size: var(--typo-size);
+        font-weight: 800;
+        line-height: 0.96;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        transition: transform 220ms var(--ease), color 220ms var(--ease), filter 220ms var(--ease);
+      }
+
+      .typo-line[hidden] {
+        display: none;
+      }
+
+      .typo-line--solid {
+        color: rgba(245, 247, 255, 0.88);
+      }
+
+      .typo-line--gradient {
+        background: linear-gradient(92deg, #00f0ff 0%, #72f9ff 48%, #ff2e93 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0 0 18px rgba(0, 240, 255, 0.24));
+      }
+
+      .typo-line--outline-cyan {
+        color: rgba(0, 240, 255, 0.08);
+        -webkit-text-stroke: 1.35px rgba(0, 240, 255, 0.72);
+      }
+
+      .typo-line--outline-magenta {
+        color: rgba(255, 46, 147, 0.08);
+        -webkit-text-stroke: 1.35px rgba(255, 46, 147, 0.72);
+      }
+
+      .typo-line--outline-emerald {
+        color: rgba(0, 230, 118, 0.08);
+        -webkit-text-stroke: 1.35px rgba(0, 230, 118, 0.7);
+      }
+
+      .typo-line--outline-violet {
+        color: rgba(157, 78, 221, 0.1);
+        -webkit-text-stroke: 1.35px rgba(157, 78, 221, 0.78);
+      }
+
+      .typo-line:hover {
+        transform: translate3d(6px, 0, 0);
+      }
+
+      .typo-line--outline-cyan:hover {
+        color: rgba(0, 240, 255, 0.24);
+      }
+
+      .typo-line--outline-magenta:hover {
+        color: rgba(255, 46, 147, 0.24);
+      }
+
+      .typo-line--outline-emerald:hover {
+        color: rgba(0, 230, 118, 0.24);
+      }
+
+      .typo-line--outline-violet:hover {
+        color: rgba(157, 78, 221, 0.26);
+      }
+
+      .btn-outline-cyan {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 48px;
+        padding: 11px 22px;
+        border-radius: var(--radius-btn);
+        border: 1px solid rgba(0, 240, 255, 0.68);
+        background: rgba(0, 240, 255, 0.11);
+        color: var(--cyan);
+        font-family: var(--font-display);
+        font-size: 0.74rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        transition: background-color 160ms var(--ease), border-color 160ms var(--ease), transform 160ms var(--ease);
+      }
+
+      .btn-outline-cyan:hover {
+        border-color: var(--cyan);
+        background: rgba(0, 240, 255, 0.22);
+        transform: translateY(-2px);
+      }
+
+      /* Modals (Screenshot Lightbox & Desktop APK Notice) */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 70;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        overflow-y: auto;
+        background: rgba(5, 6, 15, 0.88);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 220ms var(--ease), visibility 220ms var(--ease);
+      }
+
+      .modal-backdrop.is-open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+
+      .modal-card {
+        transform: translate3d(0, 16px, 0) scale(0.96);
+        transition: transform 260ms var(--ease);
+      }
+
+      .modal-backdrop.is-open .modal-card {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+
+      .lightbox-dialog {
+        max-width: 440px;
+        width: 100%;
+        max-height: calc(100dvh - 32px);
+        display: flex;
+        flex-direction: column;
+        padding: 14px;
+        text-align: center;
+      }
+
+      .lightbox-dialog img {
+        max-height: calc(100dvh - 128px);
+        max-width: 100%;
+        width: auto;
+        margin: 0 auto;
+        object-fit: contain;
+        border-radius: 14px;
+        border: 1px solid var(--border-hairline);
+      }
+
+      .lightbox-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 12px;
+        padding: 0 4px;
+      }
+
+      .lightbox-caption {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        color: var(--text-secondary);
+      }
+
+      .apk-modal-dialog {
+        max-width: 468px;
+        width: 100%;
+        max-height: calc(100dvh - 32px);
+        overflow-y: auto;
+        padding: 24px;
+        text-align: left;
+      }
+
+      @media (min-width: 640px) {
+        .apk-modal-dialog {
+          padding: 28px;
+        }
+      }
+
+      .apk-modal-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+      }
+
+      .apk-modal-kicker {
+        margin: 0 0 6px;
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--amber);
+      }
+
+      .apk-modal-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.15rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--text-primary);
+      }
+
+      .apk-modal-body {
+        margin: 14px 0 0;
+        font-size: 0.92rem;
+        line-height: 1.64;
+        color: var(--text-secondary);
+      }
+
+      .apk-modal-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 22px;
+      }
+
+      .apk-modal-actions .btn-primary {
+        width: 100%;
+      }
+
+      .btn-ghost-muted {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 48px;
+        padding: 10px 18px;
+        border-radius: var(--radius-btn);
+        border: 1px solid var(--border-hairline);
+        background: rgba(9, 10, 20, 0.62);
+        color: var(--text-secondary);
+        font-family: var(--font-display);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        transition: border-color 160ms var(--ease), color 160ms var(--ease), background-color 160ms var(--ease);
+      }
+
+      .btn-ghost-muted:hover {
+        border-color: var(--cyan);
+        color: var(--text-primary);
+        background: rgba(23, 27, 52, 0.85);
+      }
+
+      /* Footer with Scroll-Animated Synthwave Horizon Grid */
+      .site-footer {
+        position: relative;
+        overflow: hidden;
+        padding: 48px 0 64px;
+        text-align: center;
+      }
+
+      .horizon-grid {
+        position: absolute;
+        inset: auto -15% 0 -15%;
+        height: 180px;
+        pointer-events: none;
+        opacity: 0.6;
+        background-image:
+          linear-gradient(to right, rgba(0, 240, 255, 0.1) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(0, 240, 255, 0.1) 1px, transparent 1px);
+        background-size: 56px 38px;
+        transform: perspective(520px) rotateX(68deg);
+        transform-origin: center top;
+        mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.88) 42%, rgba(0, 0, 0, 0.14) 100%);
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.88) 42%, rgba(0, 0, 0, 0.14) 100%);
+        animation: horizonScroll 18s linear infinite;
+      }
+
+      .footer-divider {
+        width: 100%;
+        max-width: 420px;
+        height: 1px;
+        margin: 0 auto 30px;
+        background: linear-gradient(90deg, transparent, var(--border-hairline), transparent);
+      }
+
+      .footer-meta {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .footer-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+      }
+
+      .footer-credit {
+        margin: 6px 0 0;
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+      }
+
+      .footer-version {
+        padding: 3px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(45, 52, 94, 0.85);
+        background: rgba(23, 27, 52, 0.72);
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        color: var(--text-muted);
+      }
+
+      .footer-repo-link {
+        margin-top: 4px;
+        font-family: var(--font-mono);
+        font-size: 0.76rem;
+        color: var(--cyan);
+      }
+
+      .footer-repo-link:hover {
+        text-decoration: underline;
+      }
+
+      @keyframes floatSlow {
+        0%,
+        100% {
+          transform: translate3d(0, 0, 0);
+        }
+        50% {
+          transform: translate3d(0, -10px, 0);
+        }
+      }
+
+      @keyframes pulseAura {
+        0% {
+          opacity: 0.72;
+          transform: scale(0.96);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1.06);
+        }
+      }
+
+      @keyframes horizonScroll {
+        0% {
+          background-position: 0 0;
+        }
+        100% {
+          background-position: 0 38px;
+        }
+      }
+
+      @keyframes bloomBreath {
+        0% {
+          opacity: 0.72;
+        }
+        100% {
+          opacity: 1;
+        }
+      }
+
+      @keyframes barSheen {
+        0%,
+        55% {
+          transform: translateX(-100%);
+        }
+        100% {
+          transform: translateX(120%);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        [data-reveal] {
+          opacity: 1 !important;
+          transform: none !important;
+          transition: none !important;
+        }
+        .hud-bar-fill {
+          width: var(--target-width, 85%);
+          transition: none !important;
+        }
+        .is-visible .hud-bar-fill::after {
+          animation: none !important;
+          display: none;
+        }
+        .float-callout,
+        .hero-stage-aura,
+        .horizon-grid,
+        .bloom {
+          animation: none !important;
+        }
+        .scroll-progress {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
+
+    <!-- Parallax Ambient Synthwave Layer -->
+    <div class="ambient-layer" aria-hidden="true">
+      <div id="parallax-grid" class="hud-grid"></div>
+      <div id="parallax-cyan" class="bloom bloom-cyan"></div>
+      <div id="parallax-magenta" class="bloom bloom-magenta"></div>
+      <div class="bloom bloom-violet"></div>
+      <svg id="parallax-rings" class="orbit-rings" viewBox="0 0 600 600" fill="none">
+        <circle cx="300" cy="300" r="140" stroke="#00F0FF" stroke-width="1" stroke-opacity="0.4" />
+        <circle cx="300" cy="300" r="210" stroke="#FF2E93" stroke-width="1" stroke-opacity="0.35" stroke-dasharray="6 10" />
+        <circle cx="300" cy="300" r="280" stroke="#00F0FF" stroke-width="1" stroke-opacity="0.25" />
+      </svg>
+    </div>
+
+    <div class="page-shell">
+      <!-- Top Bar (3-Zone Contract) -->
+      <header id="site-header" class="site-header">
+        <div class="container header-inner">
+          <a href="#top" class="brand-link" aria-label="PillBuddy Home">
+            <svg class="brand-logo-svg" width="32" height="32" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+              <g transform="rotate(-45 60 60)">
+                <rect x="37" y="14" width="46" height="92" rx="23" fill="#171B34" />
+                <path
+                  d="M37 60 V37 C37 24.297 47.297 14 60 14 C72.703 14 83 24.297 83 37 V60 H37 Z"
+                  fill="#00F0FF"
+                  fill-opacity="0.18"
+                  stroke="#00F0FF"
+                  stroke-width="4.5"
+                />
+                <path
+                  d="M37 60 H83 V83 C83 95.703 72.703 106 60 106 C47.297 106 37 95.703 37 83 V60 Z"
+                  fill="#FF2E93"
+                  fill-opacity="0.2"
+                  stroke="#FF2E93"
+                  stroke-width="4.5"
+                />
+                <line x1="36" y1="60" x2="84" y2="60" stroke="#F5F7FF" stroke-width="3" />
+              </g>
+            </svg>
+            <span class="brand-wordmark">PILLBUDDY</span>
+          </a>
+
+          <nav class="nav-links" aria-label="Primary navigation">
+            <a href="#features">Features</a>
+            <a href="#screenshots">Screenshots</a>
+            <a href="#install">Install</a>
+            <a href="#changelog">Updates</a>
+            <a href="#feedback">Feedback</a>
+          </nav>
+
+          <div class="header-actions">
+            <a
+              id="nav-download-btn"
+              href="https://github.com/Manish-Maharana-0g/pillbuddy/releases/latest/download/PillBuddy.apk"
+              download
+              rel="noopener noreferrer"
+              class="btn-nav-cta"
+            >
+              Download APK
+            </a>
+            <button
+              id="menu-toggle"
+              type="button"
+              class="menu-toggle"
+              aria-expanded="false"
+              aria-controls="mobile-drawer"
+              aria-label="Toggle navigation menu"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="4" y1="7" x2="20" y2="7"></line>
+                <line x1="4" y1="12" x2="20" y2="12"></line>
+                <line x1="4" y1="17" x2="20" y2="17"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <nav id="mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation">
+          <a href="#features">Features</a>
+          <a href="#screenshots">Screenshots</a>
+          <a href="#install">Install</a>
+          <a href="#changelog">Updates</a>
+          <a href="#feedback">Feedback</a>
+        </nav>
+      </header>
+
+      <main>
+        <!-- Hero Stage -->
+        <section id="top" class="hero">
+          <div class="container">
+            <div class="hero-grid">
+              <div>
+                <div class="badge-row">
+                  <span class="value-badge">100% Offline • No Ads • Free Forever</span>
+                  <span id="hero-version-chip" class="version-chip">v1.2</span>
+                </div>
+
+                <h1 class="hero-title">
+                  PillBuddy — <span class="hero-title-accent">Pills on Time</span>
+                </h1>
+
+                <p class="hero-pitch">
+                  A lightweight, completely offline Android medication reminder and adherence
+                  tracker with a retro-arcade HUD. Zero tracking, zero accounts, and zero ads—all
+                  your schedules and dose history stay privately on your device.
+                </p>
+
+                <div class="hero-cta-row">
+                  <a
+                    id="download-apk-btn"
+                    href="https://github.com/Manish-Maharana-0g/pillbuddy/releases/latest/download/PillBuddy.apk"
+                    download
+                    rel="noopener noreferrer"
+                    class="btn-primary"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="7 10 12 15 17 10"></polyline>
+                      <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span id="hero-download-label">Download APK (v1.2)</span>
+                  </a>
+
+                  <button id="share-app-btn" type="button" class="btn-secondary">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="18" cy="5" r="3"></circle>
+                      <circle cx="6" cy="12" r="3"></circle>
+                      <circle cx="18" cy="19" r="3"></circle>
+                      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                      <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                    </svg>
+                    <span>Share App</span>
+                  </button>
+                </div>
+
+                <div id="hero-status-note" class="inline-note" role="status" aria-live="polite"></div>
+
+                <!-- Compact Release Telemetry -->
+                <div class="glass-card hero-metrics" aria-label="App highlights">
+                  <div>
+                    <div class="metric-label">Downloads</div>
+                    <div id="download-count-value" class="metric-value is-cyan">—</div>
+                  </div>
+                  <div>
+                    <div class="metric-label">APK Size</div>
+                    <div id="apk-size-value" class="metric-value">18.3 MB</div>
+                  </div>
+                  <div>
+                    <div class="metric-label">Android</div>
+                    <div class="metric-value is-emerald">8.0+</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3D Tilt Interactive Hero Showcase -->
+              <div id="hero-stage" class="hero-stage">
+                <div class="hero-stage-aura" aria-hidden="true"></div>
+
+                <div id="hero-phone-rig" class="hero-phone-rig">
+                  <div class="glass-card hero-phone-frame">
+                    <div id="hero-phone-screen" class="hero-phone-screen">
+                      <picture>
+                        <source
+                          media="(min-width: 768px)"
+                          srcset="hero-desktop.jpg"
+                        />
+                        <img
+                          src="screen1.png"
+                          alt="PillBuddy Daily Dose HUD on Android"
+                          onerror="this.style.display='none'; var s=document.getElementById('hero-phone-screen'); if(s) s.classList.add('is-fallback');"
+                        />
+                      </picture>
+                      <div class="hero-fallback-emblem" aria-hidden="true">
+                        <svg width="120" height="120" viewBox="0 0 120 120" fill="none">
+                          <g transform="rotate(-45 60 60)">
+                            <rect x="37" y="14" width="46" height="92" rx="23" fill="#171B34" />
+                            <path d="M37 60 V37 C37 24.297 47.297 14 60 14 C72.703 14 83 24.297 83 37 V60 H37 Z" fill="#00F0FF" fill-opacity="0.18" stroke="#00F0FF" stroke-width="4" />
+                            <path d="M37 60 H83 V83 C83 95.703 72.703 106 60 106 C47.297 106 37 95.703 37 83 V60 Z" fill="#FF2E93" fill-opacity="0.2" stroke="#FF2E93" stroke-width="4" />
+                            <line x1="36" y1="60" x2="84" y2="60" stroke="#F5F7FF" stroke-width="2.6" />
+                          </g>
+                        </svg>
+                        <div class="brand-wordmark">PILLBUDDY</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="glass-card float-callout float-callout-top" aria-hidden="true">
+                    <div class="callout-kicker" style="color: var(--cyan)">Smart Alerts</div>
+                    <div class="callout-title">1-Hour Heads-Up</div>
+                    <div class="callout-sub">Take Now or Snooze</div>
+                  </div>
+
+                  <div class="glass-card float-callout float-callout-bottom" aria-hidden="true">
+                    <div class="callout-kicker" style="color: var(--magenta)">Daily Streak</div>
+                    <div class="callout-title">Level Up &amp; Clear</div>
+                    <div class="callout-sub">100% On-Device</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Key Features Bento -->
+        <section id="features">
+          <div class="container">
+            <div data-reveal>
+              <p class="section-kicker">Built for Everyday Consistency</p>
+              <h2 class="section-title">Fast, Private, Arcade-Inspired</h2>
+              <p class="section-lead">
+                Everything you need to stay on schedule—without login walls, pop-up ads, or cloud
+                accounts.
+              </p>
+            </div>
+
+            <div class="bento-grid">
+              <article
+                class="glass-card feature-card bento-wide"
+                style="--accent-edge: rgba(0, 240, 255, 0.78); --spot-color: rgba(0, 240, 255, 0.12); --reveal-delay: 40ms"
+                data-reveal
+              >
+                <div>
+                  <div class="feature-top">
+                    <span class="feature-index">01</span>
+                    <span
+                      class="feature-pill"
+                      style="background: rgba(0, 240, 255, 0.15); border: 1px solid rgba(0, 240, 255, 0.55); color: var(--cyan)"
+                    >
+                      Smart Windows
+                    </span>
+                  </div>
+                  <h3>Offline Reminders That Arrive Right on Cue</h3>
+                  <p>
+                    Get a gentle 1-hour early heads-up before your window opens, followed by an
+                    exact-time reminder alarm with one-tap Take Now or Snooze actions—even with
+                    airplane mode on.
+                  </p>
+                </div>
+
+                <div class="hud-meter">
+                  <div class="hud-meter-row">
+                    <span>DAILY ADHERENCE</span>
+                    <span style="color: var(--emerald); font-weight: 700">100% ON TIME</span>
+                  </div>
+                  <div class="hud-bar-track">
+                    <div
+                      class="hud-bar-fill"
+                      style="--target-width: 100%; background: linear-gradient(90deg, #00e676, #00f0ff); box-shadow: 0 0 12px rgba(0, 230, 118, 0.65)"
+                    ></div>
+                  </div>
+                </div>
+              </article>
+
+              <article
+                class="glass-card feature-card"
+                style="--accent-edge: rgba(255, 46, 147, 0.78); --spot-color: rgba(255, 46, 147, 0.12); --reveal-delay: 110ms"
+                data-reveal
+              >
+                <div>
+                  <div class="feature-top">
+                    <span class="feature-index">02</span>
+                    <span
+                      class="feature-pill"
+                      style="background: rgba(255, 46, 147, 0.15); border: 1px solid rgba(255, 46, 147, 0.55); color: var(--magenta)"
+                    >
+                      Zero Tracking
+                    </span>
+                  </div>
+                  <h3>Private by Design</h3>
+                  <p>
+                    No sign-up, no analytics, and no remote servers. Your medications, streaks, and
+                    1-year archive never leave your Android phone.
+                  </p>
+                </div>
+              </article>
+
+              <article
+                class="glass-card feature-card"
+                style="--accent-edge: rgba(0, 230, 118, 0.78); --spot-color: rgba(0, 230, 118, 0.12); --reveal-delay: 160ms"
+                data-reveal
+              >
+                <div>
+                  <div class="feature-top">
+                    <span class="feature-index">03</span>
+                    <span
+                      class="feature-pill"
+                      style="background: rgba(0, 230, 118, 0.15); border: 1px solid rgba(0, 230, 118, 0.55); color: var(--emerald)"
+                    >
+                      Free Forever
+                    </span>
+                  </div>
+                  <h3>Zero Ads, Zero Paywalls</h3>
+                  <p>
+                    Every feature—monthly adherence calendar, CSV &amp; text report exports, and
+                    retro sound packs—is unlocked out of the box.
+                  </p>
+                </div>
+              </article>
+
+              <article
+                class="glass-card feature-card bento-wide"
+                style="--accent-edge: rgba(255, 184, 0, 0.78); --spot-color: rgba(255, 184, 0, 0.11); --reveal-delay: 210ms"
+                data-reveal
+              >
+                <div>
+                  <div class="feature-top">
+                    <span class="feature-index">04</span>
+                    <span
+                      class="feature-pill"
+                      style="background: rgba(255, 184, 0, 0.15); border: 1px solid rgba(255, 184, 0, 0.55); color: var(--amber)"
+                    >
+                      Med Cabinet
+                    </span>
+                  </div>
+                  <h3>Know When to Refill Before You Run Low</h3>
+                  <p>
+                    Track capsules, tablets, and custom meal schedules with live supply counts,
+                    low-ammo refill alerts, and silky 120 Hz navigation.
+                  </p>
+                </div>
+
+                <div class="hud-meter">
+                  <div class="hud-meter-row">
+                    <span>REMAINING SUPPLY TRACKING</span>
+                    <span style="color: var(--amber); font-weight: 700">LOW-SUPPLY ALERTS</span>
+                  </div>
+                  <div class="hud-bar-track">
+                    <div
+                      class="hud-bar-fill"
+                      style="--target-width: 72%; background: linear-gradient(90deg, #ff2e93, #ffb800); box-shadow: 0 0 12px rgba(255, 184, 0, 0.65)"
+                    ></div>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- Screenshot Showcase -->
+        <section id="screenshots">
+          <div class="container">
+            <div class="gallery-header" data-reveal>
+              <div>
+                <p class="section-kicker" style="color: var(--magenta)">Inside the App</p>
+                <h2 class="section-title">Designed for Speed &amp; Clarity</h2>
+                <p class="section-lead">
+                  Explore the daily dose HUD, smart alerts, color-coded adherence log, med cabinet,
+                  and custom soundboard.
+                </p>
+              </div>
+              <div class="gallery-controls">
+                <span id="gallery-counter" class="gallery-counter">01 / 06</span>
+                <button id="gallery-prev" type="button" class="icon-btn" aria-label="Scroll screenshots left">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                  </svg>
+                </button>
+                <button id="gallery-next" type="button" class="icon-btn" aria-label="Scroll screenshots right">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div
+              id="gallery-track"
+              class="gallery-track"
+              tabindex="0"
+              role="region"
+              aria-label="PillBuddy app screenshots"
+              data-reveal="zoom"
+            >
+              <figure class="glass-card shot-card" style="--accent-edge: rgba(0, 240, 255, 0.72)">
+                <button type="button" class="shot-trigger" data-shot-title="Daily Dose HUD">
+                  <img
+                    src="screen1.png"
+                    alt="PillBuddy Daily Dose HUD"
+                    loading="lazy"
+                    onerror="this.style.display='none'; var c=this.closest('.shot-card'); if(c) c.style.display='none';"
+                  />
+                </button>
+                <figcaption class="shot-caption">
+                  <span class="shot-kicker">Today Queue</span>
+                  <span class="shot-title">Daily Dose HUD</span>
+                </figcaption>
+              </figure>
+
+              <figure class="glass-card shot-card" style="--accent-edge: rgba(0, 240, 255, 0.72)">
+                <button type="button" class="shot-trigger" data-shot-title="Smart Reminders">
+                  <img
+                    src="screen2.png"
+                    alt="PillBuddy Smart Reminders"
+                    loading="lazy"
+                    onerror="this.style.display='none'; var c=this.closest('.shot-card'); if(c) c.style.display='none';"
+                  />
+                </button>
+                <figcaption class="shot-caption">
+                  <span class="shot-kicker">Take Windows</span>
+                  <span class="shot-title">Smart Reminders</span>
+                </figcaption>
+              </figure>
+
+              <figure class="glass-card shot-card" style="--accent-edge: rgba(0, 230, 118, 0.72)">
+                <button type="button" class="shot-trigger" data-shot-title="Adherence Log">
+                  <img
+                    src="screen3.png"
+                    alt="PillBuddy Adherence Log"
+                    loading="lazy"
+                    onerror="this.style.display='none'; var c=this.closest('.shot-card'); if(c) c.style.display='none';"
+                  />
+                </button>
+                <figcaption class="shot-caption">
+                  <span class="shot-kicker" style="color: var(--emerald)">1-Year Archive</span>
+                  <span class="shot-title">Adherence Log</span>
+                </figcaption>
+              </figure>
+
+              <figure class="glass-card shot-card" style="--accent-edge: rgba(255, 184, 0, 0.72)">
+                <button type="button" class="shot-trigger" data-shot-title="Med Cabinet">
+                  <img
+                    src="screen4.png"
+                    alt="PillBuddy Med Cabinet"
+                    loading="lazy"
+                    onerror="this.style.display='none'; var c=this.closest('.shot-card'); if(c) c.style.display='none';"
+                  />
+                </button>
+                <figcaption class="shot-caption">
+                  <span class="shot-kicker" style="color: var(--amber)">Refill Tracker</span>
+                  <span class="shot-title">Med Cabinet</span>
+                </figcaption>
+              </figure>
+
+              <figure class="glass-card shot-card" style="--accent-edge: rgba(255, 46, 147, 0.72)">
+                <button type="button" class="shot-trigger" data-shot-title="Sound & Haptics">
+                  <img
+                    src="screen5.png"
+                    alt="PillBuddy Sound and Haptics"
+                    loading="lazy"
+                    onerror="this.style.display='none'; var c=this.closest('.shot-card'); if(c) c.style.display='none';"
+                  />
+                </button>
+                <figcaption class="shot-caption">
+                  <span class="shot-kicker" style="color: var(--magenta)">4 Retro Packs</span>
+                  <span class="shot-title">Sound &amp; Haptics</span>
+                </figcaption>
+              </figure>
+
+              <figure class="glass-card shot-card" style="--accent-edge: rgba(157, 78, 221, 0.72)">
+                <button type="button" class="shot-trigger" data-shot-title="Private by Design">
+                  <img
+                    src="screen6.png"
+                    alt="PillBuddy Private by Design"
+                    loading="lazy"
+                    onerror="this.style.display='none'; var c=this.closest('.shot-card'); if(c) c.style.display='none';"
+                  />
+                </button>
+                <figcaption class="shot-caption">
+                  <span class="shot-kicker" style="color: var(--violet)">Local Storage</span>
+                  <span class="shot-title">Private by Design</span>
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        <!-- Simple 3-Step Android Install Guide -->
+        <section id="install">
+          <div class="container">
+            <div data-reveal>
+              <p class="section-kicker" style="color: var(--emerald)">Quick Setup</p>
+              <h2 class="section-title">Install on Android in 3 Steps</h2>
+              <p class="section-lead">
+                Direct installation with no store account required—ready in under a minute.
+              </p>
+            </div>
+
+            <div class="install-grid">
+              <article
+                class="glass-card step-card"
+                style="--accent-edge: rgba(0, 240, 255, 0.72); --reveal-delay: 40ms"
+                data-reveal
+              >
+                <div>
+                  <span
+                    class="step-badge-num"
+                    style="background: rgba(0, 240, 255, 0.14); border: 1px solid rgba(0, 240, 255, 0.55); color: var(--cyan)"
+                  >
+                    01
+                  </span>
+                  <h3>Download the APK</h3>
+                  <p>
+                    Tap <strong id="install-download-label">Download APK (v1.2)</strong> at the top
+                    of this page to save the Android installer directly to your phone.
+                  </p>
+                </div>
+              </article>
+
+              <article
+                class="glass-card step-card"
+                style="--accent-edge: rgba(255, 184, 0, 0.72); --reveal-delay: 120ms"
+                data-reveal
+              >
+                <div>
+                  <span
+                    class="step-badge-num"
+                    style="background: rgba(255, 184, 0, 0.14); border: 1px solid rgba(255, 184, 0, 0.55); color: var(--amber)"
+                  >
+                    02
+                  </span>
+                  <h3>Allow Browser Installs</h3>
+                  <p>
+                    Open the downloaded <code>.apk</code> file. If Android prompts, tap
+                    <em>Settings</em> and turn on <em>Allow from this source</em> for your browser.
+                  </p>
+                </div>
+              </article>
+
+              <article
+                class="glass-card step-card"
+                style="--accent-edge: rgba(0, 230, 118, 0.72); --reveal-delay: 200ms"
+                data-reveal
+              >
+                <div>
+                  <span
+                    class="step-badge-num"
+                    style="background: rgba(0, 230, 118, 0.14); border: 1px solid rgba(0, 230, 118, 0.55); color: var(--emerald)"
+                  >
+                    03
+                  </span>
+                  <h3>Install &amp; Enable Alerts</h3>
+                  <p>
+                    Tap <em>Install</em>, open PillBuddy, and allow notifications and exact alarms
+                    so every dose reminder arrives right on schedule.
+                  </p>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- Changelog & Feedback -->
+        <section id="changelog">
+          <div class="container">
+            <div class="two-col">
+              <article
+                id="changelog-card"
+                class="glass-card panel-card"
+                style="--accent-edge: rgba(0, 240, 255, 0.68)"
+                data-reveal="left"
+              >
+                <p class="section-kicker">What&apos;s New</p>
+                <h2 class="section-title">Changelog</h2>
+
+                <div class="release-head">
+                  <span id="changelog-version" class="release-version">v1.2</span>
+                  <span class="release-meta-group">
+                    <span id="changelog-size" class="release-size">18.3 MB</span>
+                    <span class="release-tag">Latest</span>
+                  </span>
+                </div>
+
+                <ul id="changelog-list" class="changelog-list">
+                  <li>
+                    <span class="changelog-dot" aria-hidden="true"></span>
+                    <span>100% offline-first Android medication reminder with zero accounts and zero ads.</span>
+                  </li>
+                  <li>
+                    <span class="changelog-dot" aria-hidden="true"></span>
+                    <span>Daily Dose HUD grouped by Morning, Afternoon, Evening, and Night with XP &amp; streaks.</span>
+                  </li>
+                  <li>
+                    <span class="changelog-dot" aria-hidden="true"></span>
+                    <span>1-hour pre-window heads-ups, exact-time alarms, and one-tap Take Now / Snooze actions.</span>
+                  </li>
+                  <li>
+                    <span class="changelog-dot" aria-hidden="true"></span>
+                    <span>Color-coded monthly adherence log, med cabinet refill counter, retro soundboard, and CSV/text export.</span>
+                  </li>
+                </ul>
+
+                <div id="sha256-box" class="verify-box" hidden>
+                  <div class="verify-head">
+                    <span class="verify-label">APK SHA-256 Checksum</span>
+                    <button id="copy-sha256-btn" type="button" class="btn-copy-hash">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                      </svg>
+                      <span id="copy-sha256-label">Copy SHA-256</span>
+                    </button>
+                  </div>
+                  <code id="sha256-value" class="verify-hash"></code>
+                  <p class="verify-note">
+                    Optional: compare this checksum against your downloaded APK to confirm the file is authentic and unmodified.
+                  </p>
+                  <div id="sha256-status" class="sr-only" role="status" aria-live="polite"></div>
+                </div>
+              </article>
+
+              <div class="feedback-col">
+                <article
+                  id="feedback"
+                  class="glass-card panel-card"
+                  style="--accent-edge: rgba(255, 46, 147, 0.68); --spot-color: rgba(255, 46, 147, 0.11)"
+                  data-reveal="right"
+                >
+                  <p class="section-kicker" style="color: var(--magenta)">Say Hello</p>
+                  <h2 class="section-title">Feedback</h2>
+
+                  <p class="feedback-body">
+                    Spotted a bug, have a reminder idea, or want to tell us how PillBuddy performs on
+                    your Android phone? Share your thoughts directly with the maker.
+                  </p>
+
+                  <div class="feedback-actions">
+                    <a
+                      id="feedback-link"
+                      href="mailto:manishmoharana0@gmail.com?subject=PillBuddy%20Feedback&body=Hi%20Manish%2C%0A%0AHere%20is%20my%20feedback%20on%20PillBuddy%20(v1.2)%3A%0A"
+                      class="btn-outline-cyan"
+                    >
+                      <span>Send Feedback</span>
+                    </a>
+                    <div id="feedback-status-note" class="inline-note" role="status" aria-live="polite"></div>
+                  </div>
+                </article>
+
+                <div
+                  id="feedback-typo-fill"
+                  class="feedback-typo-fill"
+                  data-reveal="right"
+                  aria-hidden="true"
+                >
+                  <span class="typo-rule"></span>
+                  <div class="typo-stack">
+                    <span class="typo-line typo-line--solid">Pills</span>
+                    <span class="typo-line typo-line--gradient">On Time</span>
+                    <span class="typo-line typo-line--outline-cyan">Offline</span>
+                    <span class="typo-line typo-line--outline-magenta">Private</span>
+                    <span class="typo-line typo-line--outline-emerald">No Ads</span>
+                    <span class="typo-line typo-line--outline-violet">On Device</span>
+                    <span class="typo-line typo-line--outline-cyan">No Cloud</span>
+                  </div>
+                  <span class="typo-rule"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Footer -->
+      <footer class="site-footer">
+        <div class="horizon-grid" aria-hidden="true"></div>
+        <div class="container footer-meta">
+          <div class="footer-divider" aria-hidden="true"></div>
+          <div class="footer-brand">
+            <svg width="24" height="24" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+              <g transform="rotate(-45 60 60)">
+                <rect x="37" y="14" width="46" height="92" rx="23" fill="#171B34" />
+                <path d="M37 60 V37 C37 24.297 47.297 14 60 14 C72.703 14 83 24.297 83 37 V60 H37 Z" fill="#00F0FF" fill-opacity="0.18" stroke="#00F0FF" stroke-width="5" />
+                <path d="M37 60 H83 V83 C83 95.703 72.703 106 60 106 C47.297 106 37 95.703 37 83 V60 Z" fill="#FF2E93" fill-opacity="0.2" stroke="#FF2E93" stroke-width="5" />
+                <line x1="36" y1="60" x2="84" y2="60" stroke="#F5F7FF" stroke-width="3" />
+              </g>
+            </svg>
+            <span class="brand-wordmark" style="font-size: 0.85rem">PILLBUDDY</span>
+            <span id="footer-version" class="footer-version">v1.2</span>
+          </div>
+          <p class="footer-credit">Built by Manish Maharana</p>
+          <a id="footer-repo-link" href="" class="footer-repo-link" target="_blank" rel="noopener noreferrer" hidden>
+            Source &amp; Releases
+          </a>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Screenshot Lightbox Modal -->
+    <div id="lightbox" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Screenshot preview">
+      <div class="glass-card modal-card lightbox-dialog" style="--accent-edge: rgba(0, 240, 255, 0.78)">
+        <img id="lightbox-img" src="" alt="" />
+        <div class="lightbox-bar">
+          <span id="lightbox-caption" class="lightbox-caption"></span>
+          <button id="lightbox-close" type="button" class="icon-btn" aria-label="Close preview">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Desktop Android APK Confirmation Modal -->
+    <div
+      id="desktop-apk-modal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="apk-modal-title"
+    >
+      <div class="glass-card modal-card apk-modal-dialog" style="--accent-edge: rgba(255, 184, 0, 0.82)">
+        <div class="apk-modal-header">
+          <div>
+            <p class="apk-modal-kicker">Android Package (.apk)</p>
+            <h2 id="apk-modal-title" class="apk-modal-title">Made for Android Devices</h2>
+          </div>
+          <button id="apk-modal-close" type="button" class="icon-btn" aria-label="Close popup">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <p class="apk-modal-body">
+          PillBuddy is packaged as an Android APK (<code>.apk</code>) for Android 8.0+ phones and
+          tablets, so it won&apos;t install directly on a desktop computer. Would you like to share
+          the link to your phone, or download the APK to your computer anyway?
+        </p>
+
+        <div class="apk-modal-actions">
+          <button id="apk-modal-share" type="button" class="btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+            </svg>
+            <span>Share Link to Phone</span>
+          </button>
+
+          <button id="apk-modal-download-anyway" type="button" class="btn-ghost-muted">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Download APK on Desktop Anyway</span>
+          </button>
+        </div>
+
+        <div id="apk-modal-note" class="inline-note" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        // ============================================================
+        // Release Configuration (Evergreen Defaults + Live GitHub Sync)
+        // ============================================================
+        const GITHUB_REPO = "Manish-Maharana-0g/pillbuddy";
+        const DEFAULT_VERSION = "v1.2";
+        const DEFAULT_APK_URL =
+          "https://github.com/Manish-Maharana-0g/pillbuddy/releases/latest/download/PillBuddy.apk";
+        const DEFAULT_APK_SIZE = "18.3 MB";
+        const DEFAULT_SHA256 = "";
+        const FEEDBACK_EMAIL = "manishmoharana0@gmail.com";
+        const GITHUB_REPO_URL = "";
+
+        const activeRelease = {
+          version: DEFAULT_VERSION,
+          apkUrl: DEFAULT_APK_URL,
+          apkSize: DEFAULT_APK_SIZE,
+          downloadCount: "—",
+          sha256: DEFAULT_SHA256
+        };
+
+        const prefersReducedMotion =
+          window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        // 1. Dynamic Scroll Progress, Header Polish & Continuous Bidirectional Parallax
+        const scrollProgressEl = document.getElementById("scroll-progress");
+        const siteHeader = document.getElementById("site-header");
+        const parallaxGrid = document.getElementById("parallax-grid");
+        const parallaxCyan = document.getElementById("parallax-cyan");
+        const parallaxMagenta = document.getElementById("parallax-magenta");
+        const parallaxRings = document.getElementById("parallax-rings");
+        const heroStageParallax = document.getElementById("hero-stage");
+        const navLinks = Array.from(document.querySelectorAll(".nav-links a"));
+        const trackedSections = navLinks
+          .map(function (a) {
+            const id = (a.getAttribute("href") || "").replace("#", "");
+            return { link: a, el: id ? document.getElementById(id) : null };
+          })
+          .filter(function (item) {
+            return Boolean(item.el);
+          });
+
+        let scrollTicking = false;
+        function onScrollFrame() {
+          scrollTicking = false;
+          const scrollY = window.scrollY || window.pageYOffset || 0;
+          const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+          const progress = docHeight > 0 ? Math.min(1, Math.max(0, scrollY / docHeight)) : 0;
+
+          if (scrollProgressEl && !prefersReducedMotion) {
+            scrollProgressEl.style.transform = "scaleX(" + progress.toFixed(4) + ")";
+          }
+
+          if (siteHeader) {
+            siteHeader.classList.toggle("is-scrolled", scrollY > 18);
+          }
+
+          if (!prefersReducedMotion) {
+            if (parallaxGrid) {
+              parallaxGrid.style.transform = "translate3d(0," + (scrollY * -0.075).toFixed(1) + "px,0)";
+            }
+            if (parallaxCyan) {
+              parallaxCyan.style.transform = "translate3d(" + (scrollY * -0.045).toFixed(1) + "px," + (scrollY * 0.085).toFixed(1) + "px,0)";
+            }
+            if (parallaxMagenta) {
+              parallaxMagenta.style.transform = "translate3d(" + (scrollY * 0.055).toFixed(1) + "px," + (scrollY * -0.075).toFixed(1) + "px,0)";
+            }
+            if (parallaxRings) {
+              parallaxRings.style.transform = "translate3d(0," + (scrollY * 0.1).toFixed(1) + "px,0) rotate(" + (scrollY * 0.045).toFixed(1) + "deg)";
+            }
+            if (heroStageParallax) {
+              const clampedHeroShift = Math.min(36, scrollY * 0.055);
+              heroStageParallax.style.transform = "translate3d(0," + clampedHeroShift.toFixed(1) + "px,0)";
+            }
+          }
+
+          // Active section nav highlight
+          let activeFound = null;
+          const offset = scrollY + 180;
+          for (let i = 0; i < trackedSections.length; i++) {
+            const sec = trackedSections[i];
+            if (sec.el && sec.el.offsetTop <= offset) {
+              activeFound = sec;
+            }
+          }
+          trackedSections.forEach(function (sec) {
+            sec.link.classList.toggle("is-active", sec === activeFound);
+          });
+        }
+
+        window.addEventListener(
+          "scroll",
+          function () {
+            if (!scrollTicking) {
+              scrollTicking = true;
+              window.requestAnimationFrame(onScrollFrame);
+            }
+          },
+          { passive: true }
+        );
+        onScrollFrame();
+
+        // 2. Bidirectional Scroll Reveal Choreography (Reverses & Replays Up/Down)
+        const revealNodes = document.querySelectorAll("[data-reveal]");
+        if (!prefersReducedMotion && "IntersectionObserver" in window) {
+          const observer = new IntersectionObserver(
+            function (entries) {
+              entries.forEach(function (entry) {
+                const target = entry.target;
+                if (entry.isIntersecting) {
+                  if (entry.intersectionRatio >= 0.06 || entry.boundingClientRect.height > window.innerHeight * 0.85) {
+                    target.classList.add("is-visible");
+                    target.removeAttribute("data-reveal-pos");
+                  }
+                } else {
+                  target.setAttribute(
+                    "data-reveal-pos",
+                    entry.boundingClientRect.top < 0 ? "above" : "below"
+                  );
+                  target.classList.remove("is-visible");
+                }
+              });
+            },
+            { threshold: [0, 0.08], rootMargin: "0px 0px -16px 0px" }
+          );
+          revealNodes.forEach(function (node) {
+            observer.observe(node);
+          });
+        } else {
+          revealNodes.forEach(function (node) {
+            node.classList.add("is-visible");
+          });
+        }
+
+        // 3. Desktop Interactive Spotlight Cards + 3D Hero Device Tilt
+        const isFinePointer = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
+        if (isFinePointer && !prefersReducedMotion) {
+          document.querySelectorAll(".glass-card").forEach(function (card) {
+            card.addEventListener("pointermove", function (e) {
+              const rect = card.getBoundingClientRect();
+              card.style.setProperty("--mx", e.clientX - rect.left + "px");
+              card.style.setProperty("--my", e.clientY - rect.top + "px");
+            });
+          });
+
+          const heroRig = document.getElementById("hero-phone-rig");
+          const heroStage = document.getElementById("hero-stage");
+          if (heroRig && heroStage) {
+            heroStage.addEventListener("pointermove", function (e) {
+              const rect = heroStage.getBoundingClientRect();
+              const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+              const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+              heroRig.style.transform =
+                "rotateY(" + (nx * 7).toFixed(2) + "deg) rotateX(" + (-ny * 5).toFixed(2) + "deg)";
+            });
+            heroStage.addEventListener("pointerleave", function () {
+              heroRig.style.transform = "rotateY(0deg) rotateX(0deg)";
+            });
+          }
+        }
+
+        // 4. Downloads, Desktop APK Modal, SHA-256 Copy & Feedback
+        const heroStatusNote = document.getElementById("hero-status-note");
+        const downloadBtn = document.getElementById("download-apk-btn");
+        const navDownloadBtn = document.getElementById("nav-download-btn");
+        const heroVersionChip = document.getElementById("hero-version-chip");
+        const heroDownloadLabel = document.getElementById("hero-download-label");
+        const installDownloadLabel = document.getElementById("install-download-label");
+        const changelogVersionEl = document.getElementById("changelog-version");
+        const changelogSizeEl = document.getElementById("changelog-size");
+        const changelogListEl = document.getElementById("changelog-list");
+        const footerVersionEl = document.getElementById("footer-version");
+        const apkSizeValueEl = document.getElementById("apk-size-value");
+        const shareBtn = document.getElementById("share-app-btn");
+        const feedbackLink = document.getElementById("feedback-link");
+        const footerRepoLink = document.getElementById("footer-repo-link");
+        const countValueEl = document.getElementById("download-count-value");
+
+        const sha256Box = document.getElementById("sha256-box");
+        const sha256ValueEl = document.getElementById("sha256-value");
+        const copySha256Btn = document.getElementById("copy-sha256-btn");
+        const copySha256Label = document.getElementById("copy-sha256-label");
+        const sha256StatusEl = document.getElementById("sha256-status");
+
+        const desktopModal = document.getElementById("desktop-apk-modal");
+        const desktopModalClose = document.getElementById("apk-modal-close");
+        const desktopModalShare = document.getElementById("apk-modal-share");
+        const desktopModalDownloadAnyway = document.getElementById("apk-modal-download-anyway");
+        const desktopModalNote = document.getElementById("apk-modal-note");
+
+        function buildFeedbackMailto(version) {
+          const subject = encodeURIComponent("PillBuddy Feedback");
+          const body = encodeURIComponent(
+            "Hi Manish,\n\nHere is my feedback on PillBuddy (" + version + "):\n"
+          );
+          return "mailto:" + FEEDBACK_EMAIL + "?subject=" + subject + "&body=" + body;
+        }
+
+        function applyReleaseToUI() {
+          const ver = activeRelease.version || DEFAULT_VERSION;
+          const url = activeRelease.apkUrl || DEFAULT_APK_URL;
+          const size = activeRelease.apkSize || DEFAULT_APK_SIZE;
+
+          if (heroVersionChip) heroVersionChip.textContent = ver;
+          if (heroDownloadLabel) heroDownloadLabel.textContent = "Download APK (" + ver + ")";
+          if (installDownloadLabel) installDownloadLabel.textContent = "Download APK (" + ver + ")";
+          if (changelogVersionEl) changelogVersionEl.textContent = ver;
+          if (changelogSizeEl) changelogSizeEl.textContent = size;
+          if (footerVersionEl) footerVersionEl.textContent = ver;
+          if (apkSizeValueEl) apkSizeValueEl.textContent = size;
+          if (countValueEl) countValueEl.textContent = activeRelease.downloadCount;
+
+          [downloadBtn, navDownloadBtn].forEach(function (anchor) {
+            if (!anchor) return;
+            anchor.setAttribute("href", url);
+            anchor.setAttribute("download", "");
+            anchor.setAttribute("rel", "noopener noreferrer");
+          });
+
+          if (feedbackLink && FEEDBACK_EMAIL) {
+            feedbackLink.setAttribute("href", buildFeedbackMailto(ver));
+          }
+
+          if (sha256Box && sha256ValueEl) {
+            if (activeRelease.sha256) {
+              sha256ValueEl.textContent = activeRelease.sha256;
+              sha256Box.hidden = false;
+            } else {
+              sha256ValueEl.textContent = "";
+              sha256Box.hidden = true;
+            }
+          }
+
+          if (changelogListEl && Array.isArray(activeRelease.notes) && activeRelease.notes.length > 0) {
+            changelogListEl.textContent = "";
+            activeRelease.notes.forEach(function (noteText) {
+              const li = document.createElement("li");
+              const dot = document.createElement("span");
+              dot.className = "changelog-dot";
+              dot.setAttribute("aria-hidden", "true");
+              const textSpan = document.createElement("span");
+              textSpan.textContent = noteText;
+              li.appendChild(dot);
+              li.appendChild(textSpan);
+              changelogListEl.appendChild(li);
+            });
+          }
+
+          if (typeof syncFeedbackTypoFill === "function") {
+            window.requestAnimationFrame(syncFeedbackTypoFill);
+          }
+        }
+
+        function isDesktopVisitor() {
+          const ua = navigator.userAgent || "";
+          return !/android|iphone|ipad|ipod|mobile/i.test(ua);
+        }
+
+        let heroNoteTimer = null;
+        function showHeroNote(message, tone) {
+          if (!heroStatusNote) return;
+          heroStatusNote.textContent = message;
+          heroStatusNote.className = "inline-note" + (tone ? " " + tone : "");
+          if (heroNoteTimer) clearTimeout(heroNoteTimer);
+          heroNoteTimer = setTimeout(function () {
+            heroStatusNote.textContent = "";
+            heroStatusNote.className = "inline-note";
+          }, 4200);
+        }
+
+        function setModalNote(message, tone) {
+          if (!desktopModalNote) return;
+          desktopModalNote.textContent = message;
+          desktopModalNote.className = "inline-note" + (tone ? " " + tone : "");
+        }
+
+        async function copyTextToClipboard(text) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+          const textarea = document.createElement("textarea");
+          textarea.value = text;
+          textarea.setAttribute("readonly", "");
+          textarea.style.position = "fixed";
+          textarea.style.opacity = "0";
+          document.body.appendChild(textarea);
+          textarea.select();
+          const copied = document.execCommand("copy");
+          textarea.remove();
+          return copied;
+        }
+
+        async function shareLink(targetUrl, onFeedback) {
+          const shareUrl = targetUrl || window.location.href;
+          const sharePayload = {
+            title: "PillBuddy — Pills on Time (" + activeRelease.version + ")",
+            text: "PillBuddy for Android — 100% private, offline-first medication reminder with zero ads.",
+            url: shareUrl
+          };
+
+          try {
+            if (navigator.share) {
+              await navigator.share(sharePayload);
+              onFeedback("Ready to share to your phone.", "is-success");
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+          }
+
+          try {
+            if (await copyTextToClipboard(shareUrl)) {
+              onFeedback("Link copied — open it on your Android phone.", "is-success");
+              return;
+            }
+          } catch (_copyErr) {
+            // Ignore clipboard denial
+          }
+          onFeedback("Copy the address from your browser bar to open on your phone.", "is-info");
+        }
+
+        function triggerApkDownload() {
+          const url = activeRelease.apkUrl || DEFAULT_APK_URL;
+          const tempLink = document.createElement("a");
+          tempLink.href = url;
+          tempLink.setAttribute("download", "");
+          tempLink.rel = "noopener noreferrer";
+          document.body.appendChild(tempLink);
+          tempLink.click();
+          tempLink.remove();
+          return true;
+        }
+
+        function openDesktopModal() {
+          if (!desktopModal) return;
+          setModalNote("", "");
+          desktopModal.classList.add("is-open");
+          if (desktopModalShare) desktopModalShare.focus();
+        }
+
+        function closeDesktopModal() {
+          if (!desktopModal) return;
+          desktopModal.classList.remove("is-open");
+        }
+
+        function bindDownloadAnchor(anchor) {
+          if (!anchor) return;
+          anchor.addEventListener("click", function (e) {
+            if (isDesktopVisitor()) {
+              e.preventDefault();
+              openDesktopModal();
+            }
+          });
+        }
+        bindDownloadAnchor(downloadBtn);
+        bindDownloadAnchor(navDownloadBtn);
+
+        if (desktopModalClose) desktopModalClose.addEventListener("click", closeDesktopModal);
+        if (desktopModal) {
+          desktopModal.addEventListener("click", function (e) {
+            if (e.target === desktopModal) closeDesktopModal();
+          });
+        }
+        if (desktopModalShare) {
+          desktopModalShare.addEventListener("click", function () {
+            shareLink(activeRelease.apkUrl, setModalNote);
+          });
+        }
+        if (desktopModalDownloadAnyway) {
+          desktopModalDownloadAnyway.addEventListener("click", function () {
+            triggerApkDownload();
+            closeDesktopModal();
+            showHeroNote("Starting PillBuddy " + activeRelease.version + " APK download.", "is-success");
+          });
+        }
+
+        if (shareBtn) {
+          shareBtn.addEventListener("click", function () {
+            shareLink("", showHeroNote);
+          });
+        }
+
+        let copyHashTimer = null;
+        if (copySha256Btn) {
+          copySha256Btn.addEventListener("click", async function () {
+            if (!activeRelease.sha256) return;
+            try {
+              await copyTextToClipboard(activeRelease.sha256);
+              copySha256Btn.classList.add("is-copied");
+              if (copySha256Label) copySha256Label.textContent = "Copied";
+              if (sha256StatusEl) sha256StatusEl.textContent = "SHA-256 checksum copied.";
+              if (copyHashTimer) clearTimeout(copyHashTimer);
+              copyHashTimer = setTimeout(function () {
+                copySha256Btn.classList.remove("is-copied");
+                if (copySha256Label) copySha256Label.textContent = "Copy SHA-256";
+                if (sha256StatusEl) sha256StatusEl.textContent = "";
+              }, 2400);
+            } catch (_err) {
+              if (sha256StatusEl) sha256StatusEl.textContent = "Select the checksum text to copy.";
+            }
+          });
+        }
+
+        if (footerRepoLink && GITHUB_REPO_URL) {
+          footerRepoLink.setAttribute("href", GITHUB_REPO_URL);
+          footerRepoLink.hidden = false;
+        }
+
+        applyReleaseToUI();
+
+        // 5. Live GitHub Release Sync (Version, APK URL, Size, Downloads & SHA-256)
+        function extractSha256(asset, releaseBody) {
+          if (asset && typeof asset.digest === "string") {
+            const cleaned = asset.digest.trim().replace(/^sha256:/i, "");
+            if (/^[a-f0-9]{64}$/i.test(cleaned)) {
+              return cleaned.toLowerCase();
+            }
+          }
+          if (typeof releaseBody === "string" && releaseBody.trim()) {
+            const labeled = releaseBody.match(/(?:sha-?256)[^a-f0-9]{0,24}([a-f0-9]{64})/i);
+            if (labeled && labeled[1]) return labeled[1].toLowerCase();
+            const standalone = releaseBody.match(/\b([a-f0-9]{64})\b/i);
+            if (standalone && standalone[1]) return standalone[1].toLowerCase();
+          }
+          return "";
+        }
+
+        function extractChangelogBullets(releaseBody) {
+          if (typeof releaseBody !== "string" || !releaseBody.trim()) return [];
+          const lines = releaseBody.split(/\r?\n/);
+          const bulletItems = [];
+          const proseItems = [];
+          let inCodeBlock = false;
+
+          for (let i = 0; i < lines.length; i++) {
+            const raw = lines[i].trim();
+            if (/^```/.test(raw)) {
+              inCodeBlock = !inCodeBlock;
+              continue;
+            }
+            if (inCodeBlock || !raw) continue;
+            if (/^(?:#{1,6}\s|[-*_]{3,}$|>\s?$)/.test(raw)) continue;
+            if (/^full\s+changelog\s*:/i.test(raw)) continue;
+            if (/\b[a-f0-9]{64}\b/i.test(raw) || /^(?:sha-?256|checksum|md5)\b/i.test(raw)) continue;
+
+            const isBullet = /^(?:[-*•+]|\d+[.)])\s+/.test(raw);
+            const cleaned = raw
+              .replace(/^(?:[-*•+]|\d+[.)])\s+/, "")
+              .replace(/^\[[ xX]\]\s+/, "")
+              .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1")
+              .replace(/(\*\*|__|~~|`)/g, "")
+              .replace(/\s+/g, " ")
+              .trim();
+
+            if (!cleaned || cleaned.length < 3) continue;
+            if (isBullet) {
+              bulletItems.push(cleaned);
+            } else {
+              proseItems.push(cleaned);
+            }
+          }
+
+          const chosen = bulletItems.length > 0 ? bulletItems : proseItems;
+          return chosen.slice(0, 8);
+        }
+
+        async function syncLatestRelease() {
+          const repo = GITHUB_REPO.trim();
+          if (!repo) return;
+          try {
+            const res = await fetch("https://api.github.com/repos/" + repo + "/releases/latest", {
+              headers: { Accept: "application/vnd.github+json" }
+            });
+            if (!res.ok) return;
+            const release = await res.json();
+            if (!release || typeof release !== "object") return;
+
+            if (typeof release.tag_name === "string" && release.tag_name.trim()) {
+              activeRelease.version = release.tag_name.trim();
+            }
+
+            const assets = Array.isArray(release.assets) ? release.assets : [];
+            const apkAsset =
+              assets.find(function (a) {
+                return a && typeof a.name === "string" && a.name.toLowerCase().endsWith(".apk");
+              }) || assets[0];
+
+            if (apkAsset) {
+              if (typeof apkAsset.browser_download_url === "string" && apkAsset.browser_download_url.trim()) {
+                activeRelease.apkUrl = apkAsset.browser_download_url.trim();
+              }
+              if (typeof apkAsset.size === "number" && apkAsset.size > 0) {
+                activeRelease.apkSize = (apkAsset.size / (1024 * 1024)).toFixed(1) + " MB";
+              }
+              if (typeof apkAsset.download_count === "number") {
+                activeRelease.downloadCount = apkAsset.download_count.toLocaleString();
+              }
+            }
+
+            const syncedHash = extractSha256(apkAsset, release.body);
+            if (syncedHash) {
+              activeRelease.sha256 = syncedHash;
+            }
+
+            const syncedNotes = extractChangelogBullets(release.body);
+            if (syncedNotes.length > 0) {
+              activeRelease.notes = syncedNotes;
+            }
+
+            applyReleaseToUI();
+          } catch (_err) {
+            // Silently preserve defaults if offline or rate-limited
+          }
+        }
+        syncLatestRelease();
+
+        // 5b. Dynamic Changelog-Matched Typographic Fill (Desktop & Horizontal Tablet Only)
+        const changelogCardEl = document.getElementById("changelog-card");
+        const feedbackCardEl = document.getElementById("feedback");
+        const feedbackTypoFillEl = document.getElementById("feedback-typo-fill");
+        const feedbackTypoLines = feedbackTypoFillEl
+          ? Array.from(feedbackTypoFillEl.querySelectorAll(".typo-line"))
+          : [];
+        const typoMediaQuery =
+          window.matchMedia &&
+          window.matchMedia("(min-width: 820px) and (orientation: landscape), (min-width: 1180px)");
+
+        function syncFeedbackTypoFill() {
+          if (!changelogCardEl || !feedbackCardEl || !feedbackTypoFillEl || feedbackTypoLines.length === 0) {
+            return;
+          }
+          if (!typoMediaQuery || !typoMediaQuery.matches) {
+            feedbackTypoFillEl.classList.remove("is-active");
+            feedbackTypoFillEl.style.height = "";
+            return;
+          }
+
+          const changelogHeight = changelogCardEl.offsetHeight;
+          const feedbackHeight = feedbackCardEl.offsetHeight;
+          const colGap = 20;
+          const remaining = Math.floor(changelogHeight - feedbackHeight - colGap);
+
+          if (remaining < 84) {
+            feedbackTypoFillEl.classList.remove("is-active");
+            feedbackTypoFillEl.style.height = "";
+            return;
+          }
+
+          feedbackTypoFillEl.classList.add("is-active");
+          feedbackTypoFillEl.style.height = remaining + "px";
+
+          const colWidth = feedbackCardEl.offsetWidth || 360;
+          const innerHeight = Math.max(48, remaining - 54);
+          const count = Math.max(
+            2,
+            Math.min(feedbackTypoLines.length, Math.round(innerHeight / 54))
+          );
+
+          const maxByWidth = Math.floor((colWidth - 16) / 7.4);
+          const idealByHeight = (innerHeight - (count - 1) * 6) / (count * 1.02);
+          const fontSize = Math.max(20, Math.min(maxByWidth, idealByHeight, 56));
+
+          feedbackTypoFillEl.style.setProperty("--typo-size", fontSize.toFixed(1) + "px");
+          feedbackTypoLines.forEach(function (line, idx) {
+            line.hidden = idx >= count;
+          });
+        }
+
+        if (typeof ResizeObserver !== "undefined" && changelogCardEl && feedbackCardEl) {
+          const typoObserver = new ResizeObserver(function () {
+            window.requestAnimationFrame(syncFeedbackTypoFill);
+          });
+          typoObserver.observe(changelogCardEl);
+          typoObserver.observe(feedbackCardEl);
+        }
+        window.addEventListener("resize", syncFeedbackTypoFill, { passive: true });
+        if (typoMediaQuery && typoMediaQuery.addEventListener) {
+          typoMediaQuery.addEventListener("change", syncFeedbackTypoFill);
+        }
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(syncFeedbackTypoFill);
+        }
+        syncFeedbackTypoFill();
+
+        // 6. Mobile Drawer
+        const menuToggle = document.getElementById("menu-toggle");
+        const mobileDrawer = document.getElementById("mobile-drawer");
+        if (menuToggle && mobileDrawer) {
+          menuToggle.addEventListener("click", function () {
+            const open = mobileDrawer.classList.toggle("is-open");
+            menuToggle.setAttribute("aria-expanded", String(open));
+          });
+          mobileDrawer.querySelectorAll("a").forEach(function (link) {
+            link.addEventListener("click", function () {
+              mobileDrawer.classList.remove("is-open");
+              menuToggle.setAttribute("aria-expanded", "false");
+            });
+          });
+        }
+
+        // 7. Interactive Gallery Carousel (Swipe, Drag, Arrows, Keyboard, Lightbox)
+        const galleryTrack = document.getElementById("gallery-track");
+        const galleryCounter = document.getElementById("gallery-counter");
+        const prevBtn = document.getElementById("gallery-prev");
+        const nextBtn = document.getElementById("gallery-next");
+        const lightbox = document.getElementById("lightbox");
+        const lightboxImg = document.getElementById("lightbox-img");
+        const lightboxCaption = document.getElementById("lightbox-caption");
+        const lightboxClose = document.getElementById("lightbox-close");
+
+        function updateGalleryCounter() {
+          if (!galleryTrack || !galleryCounter) return;
+          const visibleCards = Array.from(galleryTrack.querySelectorAll(".shot-card")).filter(function (c) {
+            return c.style.display !== "none";
+          });
+          const total = visibleCards.length;
+          if (total === 0) return;
+          const idx = Math.min(total, Math.max(1, Math.round(galleryTrack.scrollLeft / 316) + 1));
+          galleryCounter.textContent =
+            String(idx).padStart(2, "0") + " / " + String(total).padStart(2, "0");
+        }
+
+        function scrollGallery(dir) {
+          if (!galleryTrack) return;
+          const amount = Math.min(325, galleryTrack.clientWidth * 0.85);
+          galleryTrack.scrollBy({ left: dir * amount, behavior: "smooth" });
+        }
+
+        if (prevBtn) prevBtn.addEventListener("click", function () { scrollGallery(-1); });
+        if (nextBtn) nextBtn.addEventListener("click", function () { scrollGallery(1); });
+
+        if (galleryTrack) {
+          galleryTrack.addEventListener("scroll", updateGalleryCounter, { passive: true });
+          galleryTrack.addEventListener("keydown", function (e) {
+            if (e.key === "ArrowRight") {
+              e.preventDefault();
+              scrollGallery(1);
+            } else if (e.key === "ArrowLeft") {
+              e.preventDefault();
+              scrollGallery(-1);
+            }
+          });
+
+          // Smooth desktop mouse drag-to-scroll
+          let isDragging = false;
+          let startX = 0;
+          let startScrollLeft = 0;
+          let moved = false;
+
+          galleryTrack.addEventListener("mousedown", function (e) {
+            isDragging = true;
+            moved = false;
+            startX = e.pageX - galleryTrack.offsetLeft;
+            startScrollLeft = galleryTrack.scrollLeft;
+          });
+          window.addEventListener("mouseup", function () {
+            isDragging = false;
+          });
+          galleryTrack.addEventListener("mousemove", function (e) {
+            if (!isDragging) return;
+            const x = e.pageX - galleryTrack.offsetLeft;
+            const walk = (x - startX) * 1.25;
+            if (Math.abs(walk) > 6) moved = true;
+            galleryTrack.scrollLeft = startScrollLeft - walk;
+          });
+
+          document.querySelectorAll(".shot-trigger").forEach(function (btn) {
+            btn.addEventListener("click", function (e) {
+              if (moved) {
+                e.preventDefault();
+                moved = false;
+                return;
+              }
+              const img = btn.querySelector("img");
+              if (!img || img.style.display === "none") return;
+              if (!lightbox || !lightboxImg || !lightboxCaption) return;
+              lightboxImg.src = img.getAttribute("src") || "";
+              lightboxImg.alt = btn.getAttribute("data-shot-title") || "Screenshot";
+              lightboxCaption.textContent = btn.getAttribute("data-shot-title") || "Screenshot";
+              lightbox.classList.add("is-open");
+              if (lightboxClose) lightboxClose.focus();
+            });
+          });
+        }
+
+        function closeLightbox() {
+          if (lightbox) lightbox.classList.remove("is-open");
+        }
+        if (lightboxClose) lightboxClose.addEventListener("click", closeLightbox);
+        if (lightbox) {
+          lightbox.addEventListener("click", function (e) {
+            if (e.target === lightbox) closeLightbox();
+          });
+        }
+
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") {
+            closeLightbox();
+            closeDesktopModal();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
