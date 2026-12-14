@@ -771,6 +771,22 @@
         color: var(--amber);
       }
 
+      .update-notice {
+        margin-top: 14px;
+        padding: 10px 14px;
+        border-radius: 12px;
+        border: 1px solid rgba(0, 230, 118, 0.42);
+        background: rgba(0, 230, 118, 0.08);
+        font-size: 0.85rem;
+        line-height: 1.5;
+        color: var(--text-primary);
+      }
+
+      .update-notice strong {
+        color: var(--emerald);
+        font-weight: 600;
+      }
+
       /* Hero Telemetry Strip */
       .hero-metrics {
         display: grid;
@@ -2105,6 +2121,11 @@
                   </button>
                 </div>
 
+                <div id="update-notice" class="update-notice" role="status" hidden>
+                  <strong>Update available</strong> — installing the latest APK keeps all your
+                  local schedules and history intact.
+                </div>
+
                 <div id="hero-status-note" class="inline-note" role="status" aria-live="polite"></div>
 
                 <!-- Compact Release Telemetry -->
@@ -2880,8 +2901,17 @@
           }
         }
 
-        // 4. Downloads, Desktop APK Modal, SHA-256 Copy & Feedback
+        // 4. Downloads, Update Mode (?update=1), Desktop APK Modal, SHA-256 Copy & Feedback
+        const isUpdateMode = (function () {
+          try {
+            return new URLSearchParams(window.location.search).get("update") === "1";
+          } catch (_err) {
+            return false;
+          }
+        })();
+
         const heroStatusNote = document.getElementById("hero-status-note");
+        const updateNoticeEl = document.getElementById("update-notice");
         const downloadBtn = document.getElementById("download-apk-btn");
         const navDownloadBtn = document.getElementById("nav-download-btn");
         const heroVersionChip = document.getElementById("hero-version-chip");
@@ -2921,10 +2951,13 @@
           const ver = activeRelease.version || DEFAULT_VERSION;
           const url = activeRelease.apkUrl || DEFAULT_APK_URL;
           const size = activeRelease.apkSize || DEFAULT_APK_SIZE;
+          const actionVerb = isUpdateMode ? "Update" : "Download";
 
           if (heroVersionChip) heroVersionChip.textContent = ver;
-          if (heroDownloadLabel) heroDownloadLabel.textContent = "Download APK (" + ver + ")";
-          if (installDownloadLabel) installDownloadLabel.textContent = "Download APK (" + ver + ")";
+          if (heroDownloadLabel) heroDownloadLabel.textContent = actionVerb + " APK (" + ver + ")";
+          if (navDownloadBtn) navDownloadBtn.textContent = actionVerb + " APK";
+          if (installDownloadLabel) installDownloadLabel.textContent = actionVerb + " APK (" + ver + ")";
+          if (updateNoticeEl) updateNoticeEl.hidden = !isUpdateMode;
           if (changelogVersionEl) changelogVersionEl.textContent = ver;
           if (changelogSizeEl) changelogSizeEl.textContent = size;
           if (footerVersionEl) footerVersionEl.textContent = ver;
@@ -3148,10 +3181,38 @@
         }
 
         function extractChangelogBullets(releaseBody) {
-          if (typeof releaseBody !== "string" || !releaseBody.trim()) return [];
+          if (typeof releaseBody !== "string" || !releaseBody.trim()) {
+            return ["Some bug fixes and stability improvements."];
+          }
+
+          function cleanBullet(raw) {
+            return raw
+              .replace(/^[-*]\s+/, "")
+              .replace(/^\[[ xX]\]\s+/, "")
+              .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1")
+              .replace(/(\*\*|__|~~|`)/g, "")
+              .replace(/\s+/g, " ")
+              .trim();
+          }
+
+          function isIgnoredLine(raw) {
+            return (
+              /^full\s+changelog\s*:/i.test(raw) ||
+              /\b[a-f0-9]{64}\b/i.test(raw) ||
+              /^(?:sha-?256|checksum|md5)\b/i.test(raw)
+            );
+          }
+
           const lines = releaseBody.split(/\r?\n/);
-          const bulletItems = [];
-          const proseItems = [];
+          const whatsNewHeadingRe =
+            /^(?:#{1,6}\s+.*what['’]?s\s+new\b|(?:\*\*|__)?\s*(?:[^a-zA-Z0-9]*\s*)?what['’]?s\s+new\s*(?:\*\*|__)?\s*:?$)/i;
+          const anyHeadingRe = /^#{1,6}\s+/;
+          const bulletRe = /^[-*]\s+/;
+
+          const whatsNewBullets = [];
+          const fallbackBullets = [];
+          let foundWhatsNew = false;
+          let inWhatsNew = false;
           let inCodeBlock = false;
 
           for (let i = 0; i < lines.length; i++) {
@@ -3161,75 +3222,130 @@
               continue;
             }
             if (inCodeBlock || !raw) continue;
-            if (/^(?:#{1,6}\s|[-*_]{3,}$|>\s?$)/.test(raw)) continue;
-            if (/^full\s+changelog\s*:/i.test(raw)) continue;
-            if (/\b[a-f0-9]{64}\b/i.test(raw) || /^(?:sha-?256|checksum|md5)\b/i.test(raw)) continue;
 
-            const isBullet = /^(?:[-*•+]|\d+[.)])\s+/.test(raw);
-            const cleaned = raw
-              .replace(/^(?:[-*•+]|\d+[.)])\s+/, "")
-              .replace(/^\[[ xX]\]\s+/, "")
-              .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1")
-              .replace(/(\*\*|__|~~|`)/g, "")
-              .replace(/\s+/g, " ")
-              .trim();
+            if (!foundWhatsNew && whatsNewHeadingRe.test(raw)) {
+              foundWhatsNew = true;
+              inWhatsNew = true;
+              continue;
+            }
 
-            if (!cleaned || cleaned.length < 3) continue;
-            if (isBullet) {
-              bulletItems.push(cleaned);
-            } else {
-              proseItems.push(cleaned);
+            if (inWhatsNew) {
+              if (anyHeadingRe.test(raw)) {
+                inWhatsNew = false;
+                continue;
+              }
+              if (bulletRe.test(raw) && !isIgnoredLine(raw)) {
+                const cleaned = cleanBullet(raw);
+                if (cleaned && cleaned.length >= 3) {
+                  whatsNewBullets.push(cleaned);
+                }
+              }
+              continue;
+            }
+
+            if (!foundWhatsNew && bulletRe.test(raw) && !isIgnoredLine(raw)) {
+              const cleaned = cleanBullet(raw);
+              if (cleaned && cleaned.length >= 3) {
+                fallbackBullets.push(cleaned);
+              }
             }
           }
 
-          const chosen = bulletItems.length > 0 ? bulletItems : proseItems;
-          return chosen.slice(0, 8);
+          if (foundWhatsNew && whatsNewBullets.length > 0) {
+            return whatsNewBullets.slice(0, 8);
+          }
+          if (!foundWhatsNew && fallbackBullets.length > 0) {
+            return fallbackBullets.slice(0, 8);
+          }
+          return ["Some bug fixes and stability improvements."];
         }
 
         async function syncLatestRelease() {
           const repo = GITHUB_REPO.trim();
           if (!repo) return;
+          const apiHeaders = { Accept: "application/vnd.github+json" };
+
           try {
-            const res = await fetch("https://api.github.com/repos/" + repo + "/releases/latest", {
-              headers: { Accept: "application/vnd.github+json" }
-            });
-            if (!res.ok) return;
-            const release = await res.json();
-            if (!release || typeof release !== "object") return;
+            const results = await Promise.allSettled([
+              fetch("https://api.github.com/repos/" + repo + "/releases/latest", { headers: apiHeaders }),
+              fetch("https://api.github.com/repos/" + repo + "/releases?per_page=100", { headers: apiHeaders })
+            ]);
 
-            if (typeof release.tag_name === "string" && release.tag_name.trim()) {
-              activeRelease.version = release.tag_name.trim();
-            }
+            let updated = false;
+            let latestAssetDownloads = null;
 
-            const assets = Array.isArray(release.assets) ? release.assets : [];
-            const apkAsset =
-              assets.find(function (a) {
-                return a && typeof a.name === "string" && a.name.toLowerCase().endsWith(".apk");
-              }) || assets[0];
+            if (results[0].status === "fulfilled" && results[0].value && results[0].value.ok) {
+              const release = await results[0].value.json();
+              if (release && typeof release === "object") {
+                if (typeof release.tag_name === "string" && release.tag_name.trim()) {
+                  activeRelease.version = release.tag_name.trim();
+                }
 
-            if (apkAsset) {
-              if (typeof apkAsset.browser_download_url === "string" && apkAsset.browser_download_url.trim()) {
-                activeRelease.apkUrl = apkAsset.browser_download_url.trim();
+                const assets = Array.isArray(release.assets) ? release.assets : [];
+                const apkAsset =
+                  assets.find(function (a) {
+                    return a && typeof a.name === "string" && a.name.toLowerCase().endsWith(".apk");
+                  }) || assets[0];
+
+                if (apkAsset) {
+                  if (typeof apkAsset.browser_download_url === "string" && apkAsset.browser_download_url.trim()) {
+                    activeRelease.apkUrl = apkAsset.browser_download_url.trim();
+                  }
+                  if (typeof apkAsset.size === "number" && apkAsset.size > 0) {
+                    activeRelease.apkSize = (apkAsset.size / (1024 * 1024)).toFixed(1) + " MB";
+                  }
+                  if (typeof apkAsset.download_count === "number") {
+                    latestAssetDownloads = apkAsset.download_count;
+                  }
+                }
+
+                const syncedHash = extractSha256(apkAsset, release.body);
+                if (syncedHash) {
+                  activeRelease.sha256 = syncedHash;
+                }
+
+                const syncedNotes = extractChangelogBullets(release.body);
+                if (syncedNotes.length > 0) {
+                  activeRelease.notes = syncedNotes;
+                }
+                updated = true;
               }
-              if (typeof apkAsset.size === "number" && apkAsset.size > 0) {
-                activeRelease.apkSize = (apkAsset.size / (1024 * 1024)).toFixed(1) + " MB";
+            }
+
+            let cumulativeDownloads = null;
+            if (results[1].status === "fulfilled" && results[1].value && results[1].value.ok) {
+              const allReleases = await results[1].value.json();
+              if (Array.isArray(allReleases)) {
+                let total = 0;
+                for (let i = 0; i < allReleases.length; i++) {
+                  const rel = allReleases[i];
+                  if (!rel || rel.draft || !Array.isArray(rel.assets)) continue;
+                  for (let j = 0; j < rel.assets.length; j++) {
+                    const asset = rel.assets[j];
+                    if (
+                      asset &&
+                      typeof asset.name === "string" &&
+                      asset.name.toLowerCase().endsWith(".apk") &&
+                      typeof asset.download_count === "number"
+                    ) {
+                      total += asset.download_count;
+                    }
+                  }
+                }
+                cumulativeDownloads = total;
+                updated = true;
               }
-              if (typeof apkAsset.download_count === "number") {
-                activeRelease.downloadCount = apkAsset.download_count.toLocaleString();
-              }
             }
 
-            const syncedHash = extractSha256(apkAsset, release.body);
-            if (syncedHash) {
-              activeRelease.sha256 = syncedHash;
+            if (cumulativeDownloads !== null) {
+              activeRelease.downloadCount = cumulativeDownloads.toLocaleString();
+            } else if (latestAssetDownloads !== null) {
+              activeRelease.downloadCount = latestAssetDownloads.toLocaleString();
             }
 
-            const syncedNotes = extractChangelogBullets(release.body);
-            if (syncedNotes.length > 0) {
-              activeRelease.notes = syncedNotes;
+            if (updated) {
+              applyReleaseToUI();
             }
-
-            applyReleaseToUI();
           } catch (_err) {
             // Silently preserve defaults if offline or rate-limited
           }
