@@ -2065,8 +2065,7 @@
           <div class="header-actions">
             <a
               id="nav-download-btn"
-              href="https://github.com/Manish-Maharana-0g/pillbuddy/releases/latest/download/PillBuddy.apk"
-              download
+              href="https://github.com/Manish-Maharana-0g/pillbuddy/releases/latest"
               rel="noopener noreferrer"
               class="btn-nav-cta"
             >
@@ -2122,8 +2121,7 @@
                 <div class="hero-cta-row">
                   <a
                     id="download-apk-btn"
-                    href="https://github.com/Manish-Maharana-0g/pillbuddy/releases/latest/download/PillBuddy.apk"
-                    download
+                    href="https://github.com/Manish-Maharana-0g/pillbuddy/releases/latest"
                     rel="noopener noreferrer"
                     class="btn-primary"
                   >
@@ -2773,7 +2771,7 @@
         const GITHUB_REPO = "Manish-Maharana-0g/pillbuddy";
         const DEFAULT_VERSION = "v1.2";
         const DEFAULT_APK_URL =
-          "https://github.com/Manish-Maharana-0g/pillbuddy/releases/latest/download/PillBuddy.apk";
+          "https://github.com/Manish-Maharana-0g/pillbuddy/releases/latest";
         const DEFAULT_APK_SIZE = "18.3 MB";
         const DEFAULT_SHA256 = "";
         const FEEDBACK_EMAIL = "manishmoharana0@gmail.com";
@@ -2782,10 +2780,12 @@
         const activeRelease = {
           version: DEFAULT_VERSION,
           apkUrl: DEFAULT_APK_URL,
+          isDirectApk: false,
           apkSize: DEFAULT_APK_SIZE,
           downloadCount: "—",
           sha256: DEFAULT_SHA256
         };
+        let releaseSyncPromise = null;
 
         const prefersReducedMotion =
           window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2993,8 +2993,12 @@
           [downloadBtn, navDownloadBtn].forEach(function (anchor) {
             if (!anchor) return;
             anchor.setAttribute("href", url);
-            anchor.setAttribute("download", "");
             anchor.setAttribute("rel", "noopener noreferrer");
+            if (activeRelease.isDirectApk) {
+              anchor.setAttribute("download", "");
+            } else {
+              anchor.removeAttribute("download");
+            }
           });
 
           if (feedbackLink && FEEDBACK_EMAIL) {
@@ -3100,11 +3104,25 @@
           onFeedback("Copy the address from your browser bar to open on your phone.", "is-info");
         }
 
+        function waitForReleaseSync(timeoutMs) {
+          if (activeRelease.isDirectApk || !releaseSyncPromise) {
+            return Promise.resolve();
+          }
+          return Promise.race([
+            releaseSyncPromise,
+            new Promise(function (resolve) {
+              setTimeout(resolve, timeoutMs || 2500);
+            })
+          ]);
+        }
+
         function triggerApkDownload() {
           const url = activeRelease.apkUrl || DEFAULT_APK_URL;
           const tempLink = document.createElement("a");
           tempLink.href = url;
-          tempLink.setAttribute("download", "");
+          if (activeRelease.isDirectApk) {
+            tempLink.setAttribute("download", "");
+          }
           tempLink.rel = "noopener noreferrer";
           document.body.appendChild(tempLink);
           tempLink.click();
@@ -3130,6 +3148,13 @@
             if (isDesktopVisitor()) {
               e.preventDefault();
               openDesktopModal();
+              return;
+            }
+            if (!activeRelease.isDirectApk && releaseSyncPromise) {
+              e.preventDefault();
+              waitForReleaseSync(2500).then(function () {
+                triggerApkDownload();
+              });
             }
           });
         }
@@ -3144,14 +3169,23 @@
         }
         if (desktopModalShare) {
           desktopModalShare.addEventListener("click", function () {
-            shareLink(activeRelease.apkUrl, setModalNote);
+            waitForReleaseSync(2000).then(function () {
+              shareLink(activeRelease.apkUrl, setModalNote);
+            });
           });
         }
         if (desktopModalDownloadAnyway) {
           desktopModalDownloadAnyway.addEventListener("click", function () {
-            triggerApkDownload();
             closeDesktopModal();
-            showHeroNote("Starting PillBuddy " + activeRelease.version + " APK download.", "is-success");
+            waitForReleaseSync(2500).then(function () {
+              triggerApkDownload();
+              showHeroNote(
+                activeRelease.isDirectApk
+                  ? "Starting PillBuddy " + activeRelease.version + " APK download."
+                  : "Opening the latest PillBuddy release on GitHub.",
+                "is-success"
+              );
+            });
           });
         }
 
@@ -3418,14 +3452,22 @@
                   }) || assets[0];
 
                 if (apkAsset) {
-                  if (typeof apkAsset.browser_download_url === "string" && apkAsset.browser_download_url.trim()) {
-                    activeRelease.apkUrl = apkAsset.browser_download_url.trim();
+                  const safeDownloadUrl = sanitizeHttpUrl(apkAsset.browser_download_url);
+                  if (safeDownloadUrl) {
+                    activeRelease.apkUrl = safeDownloadUrl;
+                    activeRelease.isDirectApk = true;
                   }
                   if (typeof apkAsset.size === "number" && apkAsset.size > 0) {
                     activeRelease.apkSize = (apkAsset.size / (1024 * 1024)).toFixed(1) + " MB";
                   }
                   if (typeof apkAsset.download_count === "number") {
                     latestAssetDownloads = apkAsset.download_count;
+                  }
+                } else {
+                  const safeReleaseUrl = sanitizeHttpUrl(release.html_url);
+                  if (safeReleaseUrl) {
+                    activeRelease.apkUrl = safeReleaseUrl;
+                    activeRelease.isDirectApk = false;
                   }
                 }
 
@@ -3464,6 +3506,26 @@
                 }
                 cumulativeDownloads = total;
                 updated = true;
+
+                if (!activeRelease.isDirectApk) {
+                  const fallbackRel =
+                    allReleases.find(function (r) {
+                      return r && !r.draft && !r.prerelease && Array.isArray(r.assets);
+                    }) ||
+                    allReleases.find(function (r) {
+                      return r && !r.draft && Array.isArray(r.assets);
+                    });
+                  if (fallbackRel) {
+                    const fallbackApk = fallbackRel.assets.find(function (a) {
+                      return a && typeof a.name === "string" && a.name.toLowerCase().endsWith(".apk");
+                    });
+                    const safeFallbackUrl = fallbackApk ? sanitizeHttpUrl(fallbackApk.browser_download_url) : null;
+                    if (safeFallbackUrl) {
+                      activeRelease.apkUrl = safeFallbackUrl;
+                      activeRelease.isDirectApk = true;
+                    }
+                  }
+                }
               }
             }
 
@@ -3478,9 +3540,11 @@
             }
           } catch (_err) {
             // Silently preserve defaults if offline or rate-limited
+          } finally {
+            releaseSyncPromise = null;
           }
         }
-        syncLatestRelease();
+        releaseSyncPromise = syncLatestRelease();
 
         // 5b. Dynamic Changelog-Matched Typographic Fill (Desktop & Horizontal Tablet Only)
         const changelogCardEl = document.getElementById("changelog-card");
