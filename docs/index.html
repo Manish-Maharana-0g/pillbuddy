@@ -109,15 +109,14 @@
         position: fixed;
         top: 0;
         left: 0;
-        right: 0;
+        width: 0;
         height: 2.5px;
         z-index: 60;
-        transform-origin: 0 50%;
-        transform: scaleX(0);
+        opacity: 0;
+        visibility: hidden;
         background: linear-gradient(90deg, var(--cyan) 0%, var(--magenta) 55%, var(--emerald) 100%);
         box-shadow: 0 0 14px rgba(0, 240, 255, 0.75);
         pointer-events: none;
-        will-change: transform;
       }
 
       /* Dynamic Parallax Synthwave Backdrop */
@@ -2816,7 +2815,15 @@
           const progress = docHeight > 0 ? Math.min(1, Math.max(0, scrollY / docHeight)) : 0;
 
           if (scrollProgressEl && !prefersReducedMotion) {
-            scrollProgressEl.style.transform = "scaleX(" + progress.toFixed(4) + ")";
+            if (progress <= 0.0005) {
+              scrollProgressEl.style.width = "0%";
+              scrollProgressEl.style.opacity = "0";
+              scrollProgressEl.style.visibility = "hidden";
+            } else {
+              scrollProgressEl.style.width = (progress * 100).toFixed(3) + "%";
+              scrollProgressEl.style.opacity = "1";
+              scrollProgressEl.style.visibility = "visible";
+            }
           }
 
           if (siteHeader) {
