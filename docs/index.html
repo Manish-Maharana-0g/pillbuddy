@@ -1443,6 +1443,32 @@
         color: var(--text-secondary);
       }
 
+      .changelog-list li > span:last-child {
+        min-width: 0;
+        overflow-wrap: break-word;
+      }
+
+      .changelog-list a,
+      .changelog-link {
+        color: var(--cyan);
+        font-weight: 600;
+        text-decoration: underline;
+        text-decoration-color: rgba(0, 240, 255, 0.55);
+        text-underline-offset: 3px;
+        text-decoration-thickness: 1.5px;
+        overflow-wrap: anywhere;
+        transition: color 160ms var(--ease), text-decoration-color 160ms var(--ease), text-shadow 160ms var(--ease);
+      }
+
+      .changelog-list a:hover,
+      .changelog-list a:focus-visible,
+      .changelog-link:hover,
+      .changelog-link:focus-visible {
+        color: #7ef7ff;
+        text-decoration-color: var(--cyan);
+        text-shadow: 0 0 12px rgba(0, 240, 255, 0.45);
+      }
+
       .changelog-dot {
         flex-shrink: 0;
         width: 6px;
@@ -2993,7 +3019,7 @@
               dot.className = "changelog-dot";
               dot.setAttribute("aria-hidden", "true");
               const textSpan = document.createElement("span");
-              textSpan.textContent = noteText;
+              appendFormattedChangelogText(textSpan, noteText);
               li.appendChild(dot);
               li.appendChild(textSpan);
               changelogListEl.appendChild(li);
@@ -3180,6 +3206,112 @@
           return "";
         }
 
+        function sanitizeHttpUrl(rawUrl) {
+          if (typeof rawUrl !== "string") return null;
+          const trimmed = rawUrl.trim().replace(/^<|>$/g, "");
+          if (!trimmed) return null;
+          try {
+            const parsed = new URL(trimmed);
+            if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+              return parsed.href;
+            }
+          } catch (_) {
+            return null;
+          }
+          return null;
+        }
+
+        function cleanInlineMarkdown(text) {
+          return String(text || "").replace(/(\*\*|__|~~|`)/g, "");
+        }
+
+        function appendFormattedChangelogText(container, rawText) {
+          const text = String(rawText || "");
+          const tokenRe =
+            /\[([^\]]+)\]\(([^)\s]+)\)|<a\s+[^>]*href=["']([^"']+)["'][^>]*>([^<]+)<\/a>|<(https?:\/\/[^\s<>]+)>|(https?:\/\/[^\s<>]+)/gi;
+
+          let lastIndex = 0;
+          let match;
+
+          while ((match = tokenRe.exec(text)) !== null) {
+            if (match.index > lastIndex) {
+              container.appendChild(
+                document.createTextNode(cleanInlineMarkdown(text.slice(lastIndex, match.index)))
+              );
+            }
+
+            let label = "";
+            let candidateUrl = "";
+            let trailingText = "";
+
+            if (match[1] !== undefined && match[2] !== undefined) {
+              label = cleanInlineMarkdown(match[1]);
+              candidateUrl = match[2];
+            } else if (match[3] !== undefined && match[4] !== undefined) {
+              label = cleanInlineMarkdown(match[4]);
+              candidateUrl = match[3];
+            } else if (match[5] !== undefined) {
+              candidateUrl = match[5];
+              label = candidateUrl;
+            } else if (match[6] !== undefined) {
+              let bare = match[6];
+              while (bare.length > 0) {
+                const lastChar = bare.charAt(bare.length - 1);
+                if (/[.,;:!?*~`"']/.test(lastChar)) {
+                  trailingText = lastChar + trailingText;
+                  bare = bare.slice(0, -1);
+                  continue;
+                }
+                if (lastChar === ")") {
+                  const opens = (bare.match(/\(/g) || []).length;
+                  const closes = (bare.match(/\)/g) || []).length;
+                  if (closes > opens) {
+                    trailingText = ")" + trailingText;
+                    bare = bare.slice(0, -1);
+                    continue;
+                  }
+                }
+                if (lastChar === "]") {
+                  const opens = (bare.match(/\[/g) || []).length;
+                  const closes = (bare.match(/\]/g) || []).length;
+                  if (closes > opens) {
+                    trailingText = "]" + trailingText;
+                    bare = bare.slice(0, -1);
+                    continue;
+                  }
+                }
+                break;
+              }
+              candidateUrl = bare;
+              label = bare;
+            }
+
+            const safeUrl = sanitizeHttpUrl(candidateUrl);
+            if (safeUrl) {
+              const anchor = document.createElement("a");
+              anchor.className = "changelog-link";
+              anchor.href = safeUrl;
+              anchor.target = "_blank";
+              anchor.rel = "noopener noreferrer";
+              anchor.textContent = label || safeUrl;
+              container.appendChild(anchor);
+            } else {
+              container.appendChild(document.createTextNode(label || cleanInlineMarkdown(match[0])));
+            }
+
+            const cleanedTrailing = cleanInlineMarkdown(trailingText);
+            if (cleanedTrailing) {
+              container.appendChild(document.createTextNode(cleanedTrailing));
+            }
+
+            lastIndex = tokenRe.lastIndex;
+          }
+
+          if (lastIndex < text.length) {
+            container.appendChild(document.createTextNode(cleanInlineMarkdown(text.slice(lastIndex))));
+          }
+        }
+
         function extractChangelogBullets(releaseBody) {
           if (typeof releaseBody !== "string" || !releaseBody.trim()) {
             return ["Some bug fixes and stability improvements."];
@@ -3189,8 +3321,6 @@
             return raw
               .replace(/^[-*]\s+/, "")
               .replace(/^\[[ xX]\]\s+/, "")
-              .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1")
-              .replace(/(\*\*|__|~~|`)/g, "")
               .replace(/\s+/g, " ")
               .trim();
           }
