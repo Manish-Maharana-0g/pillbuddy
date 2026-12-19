@@ -827,12 +827,31 @@
         min-width: 0;
       }
 
+      .hero-metrics .metric-label {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
       .metric-label {
         font-family: var(--font-mono);
         font-size: 0.68rem;
         letter-spacing: 0.08em;
         text-transform: uppercase;
         color: var(--text-muted);
+      }
+
+      .metric-label-meta {
+        display: none;
+        text-transform: none;
+        letter-spacing: 0.02em;
+        opacity: 0.78;
+      }
+
+      @media (min-width: 640px) {
+        .metric-label-meta:not([hidden]) {
+          display: inline;
+        }
       }
 
       .metric-value {
@@ -850,6 +869,14 @@
 
       .metric-value.is-emerald {
         color: var(--emerald);
+      }
+
+      .metric-sub {
+        margin-top: 2px;
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        letter-spacing: 0.04em;
+        color: var(--text-muted);
       }
 
       /* Interactive 3D Hero Device Stage */
@@ -1371,6 +1398,51 @@
         margin: 10px 0 0;
         font-size: 0.9rem;
         color: var(--text-secondary);
+      }
+
+      .install-stats {
+        display: grid;
+        grid-template-columns: 1fr;
+        margin-top: 22px;
+        padding: 18px 20px;
+        --accent-edge: rgba(0, 230, 118, 0.52);
+      }
+
+      .install-stat {
+        min-width: 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px 14px;
+        padding: 0 0 14px;
+      }
+
+      .install-stat + .install-stat {
+        border-top: 1px solid rgba(45, 52, 94, 0.72);
+        padding: 14px 0 0;
+      }
+
+      .install-stat .metric-value {
+        margin-top: 0;
+      }
+
+      @media (min-width: 640px) {
+        .install-stats {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          padding: 20px 26px;
+        }
+
+        .install-stat {
+          padding: 2px 24px 2px 0;
+          align-items: center;
+        }
+
+        .install-stat + .install-stat {
+          border-top: 0;
+          border-left: 1px solid rgba(45, 52, 94, 0.72);
+          padding: 2px 0 2px 24px;
+        }
       }
 
       /* Two-Column Section for Changelog & Feedback */
@@ -2180,8 +2252,10 @@
 
                 <!-- Compact Release Telemetry -->
                 <div class="glass-card hero-metrics" aria-label="App highlights">
-                  <div>
-                    <div class="metric-label">Downloads</div>
+                  <div id="peak-metric-box" title="Highest single-release downloads">
+                    <div class="metric-label">
+                      Peak DLs<span id="peak-release-meta" class="metric-label-meta" hidden></span>
+                    </div>
                     <div id="download-count-value" class="metric-value is-cyan">—</div>
                   </div>
                   <div>
@@ -2579,6 +2653,28 @@
                 </div>
               </article>
             </div>
+
+            <div
+              class="glass-card install-stats"
+              style="--reveal-delay: 260ms"
+              aria-label="Release download stats"
+              data-reveal
+            >
+              <div class="install-stat">
+                <div>
+                  <div class="metric-label">Current Release</div>
+                  <div id="current-release-label" class="metric-sub">Latest APK</div>
+                </div>
+                <div id="current-release-downloads" class="metric-value is-emerald">—</div>
+              </div>
+              <div class="install-stat">
+                <div>
+                  <div class="metric-label">Total Downloads</div>
+                  <div class="metric-sub">Across all releases</div>
+                </div>
+                <div id="total-downloads-value" class="metric-value is-cyan">—</div>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -2808,7 +2904,10 @@
           apkUrl: DEFAULT_APK_URL,
           isDirectApk: false,
           apkSize: DEFAULT_APK_SIZE,
-          downloadCount: "—",
+          peakDownloads: "—",
+          peakVersion: "",
+          currentDownloads: "—",
+          totalDownloads: "—",
           sha256: DEFAULT_SHA256
         };
         let releaseSyncPromise = null;
@@ -2986,6 +3085,11 @@
         const feedbackLink = document.getElementById("feedback-link");
         const footerRepoLink = document.getElementById("footer-repo-link");
         const countValueEl = document.getElementById("download-count-value");
+        const peakMetricBoxEl = document.getElementById("peak-metric-box");
+        const peakReleaseMetaEl = document.getElementById("peak-release-meta");
+        const currentReleaseLabelEl = document.getElementById("current-release-label");
+        const currentReleaseDownloadsEl = document.getElementById("current-release-downloads");
+        const totalDownloadsValueEl = document.getElementById("total-downloads-value");
 
         const sha256Box = document.getElementById("sha256-box");
         const sha256ValueEl = document.getElementById("sha256-value");
@@ -3022,7 +3126,28 @@
           if (changelogSizeEl) changelogSizeEl.textContent = size;
           if (footerVersionEl) footerVersionEl.textContent = ver;
           if (apkSizeValueEl) apkSizeValueEl.textContent = size;
-          if (countValueEl) countValueEl.textContent = activeRelease.downloadCount;
+          if (countValueEl) countValueEl.textContent = activeRelease.peakDownloads;
+          if (peakReleaseMetaEl) {
+            if (activeRelease.peakVersion) {
+              peakReleaseMetaEl.textContent = " · " + activeRelease.peakVersion;
+              peakReleaseMetaEl.hidden = false;
+              if (peakMetricBoxEl) {
+                peakMetricBoxEl.setAttribute(
+                  "title",
+                  "Highest single-release downloads (" + activeRelease.peakVersion + ")"
+                );
+              }
+            } else {
+              peakReleaseMetaEl.textContent = "";
+              peakReleaseMetaEl.hidden = true;
+              if (peakMetricBoxEl) {
+                peakMetricBoxEl.setAttribute("title", "Highest single-release downloads");
+              }
+            }
+          }
+          if (currentReleaseLabelEl) currentReleaseLabelEl.textContent = ver + " APK";
+          if (currentReleaseDownloadsEl) currentReleaseDownloadsEl.textContent = activeRelease.currentDownloads;
+          if (totalDownloadsValueEl) totalDownloadsValueEl.textContent = activeRelease.totalDownloads;
 
           [downloadBtn, navDownloadBtn].forEach(function (anchor) {
             if (!anchor) return;
@@ -3519,6 +3644,8 @@
             }
 
             let cumulativeDownloads = null;
+            let peakDownloads = null;
+            let peakVersion = "";
             if (results[1].status === "fulfilled" && results[1].value && results[1].value.ok) {
               const allReleases = await results[1].value.json();
               if (Array.isArray(allReleases)) {
@@ -3526,6 +3653,8 @@
                 for (let i = 0; i < allReleases.length; i++) {
                   const rel = allReleases[i];
                   if (!rel || rel.draft || !Array.isArray(rel.assets)) continue;
+                  let releaseApkTotal = 0;
+                  let hasApkCount = false;
                   for (let j = 0; j < rel.assets.length; j++) {
                     const asset = rel.assets[j];
                     if (
@@ -3534,7 +3663,18 @@
                       asset.name.toLowerCase().endsWith(".apk") &&
                       typeof asset.download_count === "number"
                     ) {
-                      total += asset.download_count;
+                      releaseApkTotal += asset.download_count;
+                      hasApkCount = true;
+                    }
+                  }
+                  if (hasApkCount) {
+                    total += releaseApkTotal;
+                    if (peakDownloads === null || releaseApkTotal > peakDownloads) {
+                      peakDownloads = releaseApkTotal;
+                      peakVersion =
+                        typeof rel.tag_name === "string" && rel.tag_name.trim()
+                          ? rel.tag_name.trim()
+                          : "";
                     }
                   }
                 }
@@ -3563,10 +3703,18 @@
               }
             }
 
+            if (latestAssetDownloads !== null) {
+              activeRelease.currentDownloads = latestAssetDownloads.toLocaleString();
+            }
             if (cumulativeDownloads !== null) {
-              activeRelease.downloadCount = cumulativeDownloads.toLocaleString();
+              activeRelease.totalDownloads = cumulativeDownloads.toLocaleString();
+            }
+            if (peakDownloads !== null) {
+              activeRelease.peakDownloads = peakDownloads.toLocaleString();
+              activeRelease.peakVersion = peakVersion;
             } else if (latestAssetDownloads !== null) {
-              activeRelease.downloadCount = latestAssetDownloads.toLocaleString();
+              activeRelease.peakDownloads = latestAssetDownloads.toLocaleString();
+              activeRelease.peakVersion = activeRelease.version;
             }
 
             if (updated) {
